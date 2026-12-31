@@ -39,6 +39,12 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(profileDto));
     }
 
+    @GetMapping("/session")
+    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> session(@AuthenticationPrincipal String username) {
+        var user = authService.getAuthenticatedUser(username);
+        return ResponseEntity.ok(ApiResponse.ok(java.util.Map.of("role", user.getRole().name(), "username", user.getUsername(), "id", user.getId())));
+    }
+
     @PostMapping("/logout")
     @Operation(summary = "Logout user (client-side token removal)")
     public ResponseEntity<ApiResponse<Void>> logout() {

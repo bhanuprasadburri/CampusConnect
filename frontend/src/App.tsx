@@ -29,6 +29,10 @@ const CodingWorkspacePage = React.lazy(() =>
   import('./pages/CodingWorkspace').then((module) => ({ default: module.CodingWorkspacePage }))
 );
 import { ParentPortal } from './pages/ParentPortal';
+import { StaffPortal, staffRoles } from './pages/StaffPortal';
+import { PublicHome } from './pages/PublicHome';
+import { SettingsPage } from './pages/SettingsPage';
+import { QrAttendance } from './pages/QrAttendance';
 
 export const App: React.FC = () => {
   return (
@@ -36,13 +40,16 @@ export const App: React.FC = () => {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/welcome" element={<PublicHome />} />
 
           <Route element={<ProtectedRoute allowedRoles={['ROLE_STUDENT']} />}>
             <Route element={<Layout />}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/attendance" element={<Attendance />} />
+              <Route path="/attendance/scan" element={<QrAttendance />} />
               <Route path="/timetable" element={<Timetable />} />
               <Route path="/academics" element={<Academics />} />
               <Route path="/examinations" element={<Examinations />} />
@@ -88,6 +95,12 @@ export const App: React.FC = () => {
             </Route>
           </Route>
 
+          <Route element={<ProtectedRoute allowedRoles={staffRoles} />}>
+            <Route element={<Layout />}>
+              <Route path="/staff/*" element={<StaffPortal />} />
+              <Route path="/staff-settings" element={<SettingsPage />} />
+            </Route>
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

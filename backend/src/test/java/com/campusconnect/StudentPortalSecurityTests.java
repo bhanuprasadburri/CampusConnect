@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties={"app.razorpay.webhook-secret=local-webhook-test-secret","app.demo.student-password=Password@123","app.demo.parent-password=Parent@123","app.demo.staff-password=DemoStaff@123"})
 @AutoConfigureMockMvc
 public class StudentPortalSecurityTests {
 
@@ -22,13 +22,13 @@ public class StudentPortalSecurityTests {
     @Test
     public void unauthenticatedRequests_shouldReturnForbiddenOrUnauthorized() throws Exception {
         mockMvc.perform(get("/api/v1/student/dashboard"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/api/v1/student/profile"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/api/v1/student/attendance/summary"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

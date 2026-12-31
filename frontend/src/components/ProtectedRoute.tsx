@@ -17,7 +17,7 @@ export const ProtectedRoute: React.FC<{ allowedRoles?: string[] }> = ({ allowedR
   if (allowedRoles && !allowedRoles.includes(user?.role || '')) {
     if (user?.role === 'ROLE_PARENT') return <Navigate to="/parent" replace />;
     if (user?.role === 'ROLE_STUDENT') return <Navigate to="/" replace />;
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/staff" replace />;
   }
   return <Outlet />;
 };

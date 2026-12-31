@@ -24,7 +24,7 @@ import {
 } from '../types';
 
 const api = axios.create({
-  baseURL: '/api/v1',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -64,6 +64,9 @@ export const apiClient = {
     const res = await api.get<ApiResponse<StudentProfile>>('/auth/me');
     return res.data.data;
   },
+  getPaymentConfig: async (): Promise<{enabled:boolean}> => (await api.get('/payments/config')).data.data,
+  initiateFeePayment: async (feeId:string): Promise<{checkoutUrl:string}> => (await api.post('/payments/fees/' + feeId + '/initiate')).data.data,
+  submitParentRequest: async (wardId:string,data:{requestType:string;department:string;description:string}):Promise<ServiceRequest> => (await api.post('/parent/wards/'+wardId+'/requests',data)).data.data,
   getParentWards: async (): Promise<StudentProfile[]> => {
     const res = await api.get<ApiResponse<StudentProfile[]>>('/parent/wards');
     return res.data.data;
@@ -72,6 +75,14 @@ export const apiClient = {
     const res = await api.get<ApiResponse<ParentWardOverview>>(`/parent/wards/${wardId}/overview`);
     return res.data.data;
   },
+
+  getSession: async (): Promise<{role: string; username: string; id: string}> => {
+    const res = await api.get('/auth/session');
+    return res.data.data;
+  },
+  getStaffOverview: async () => (await api.get('/staff/overview')).data.data,
+  staffAction: async (path: string, data: Record<string, unknown>, patch = false) =>
+    (await (patch ? api.patch('/staff/' + path, data) : api.post('/staff/' + path, data))).data,
 
   // 2. Dashboard & Profile
   getDashboard: async (): Promise<DashboardSummary> => {
@@ -92,6 +103,7 @@ export const apiClient = {
   },
 
   // 3. Attendance & Timetable
+  scanAttendance: async (token:string) => (await api.post("/student/attendance/qr",{token})).data,
   getAttendanceSummary: async (): Promise<AttendanceSummary> => {
     const res = await api.get<ApiResponse<AttendanceSummary>>('/student/attendance/summary');
     return res.data.data;
@@ -122,11 +134,12 @@ export const apiClient = {
     const res = await api.post<ApiResponse<AssignmentSubmission>>(`/student/assignments/${assignmentId}/submit`, data);
     return res.data.data;
   },
+  getProjectGuides: async (): Promise<{id:string;name:string}[]> => (await api.get("/student/project-guides")).data.data,
   getProjects: async (): Promise<Project[]> => {
     const res = await api.get<ApiResponse<Project[]>>('/student/projects');
     return res.data.data;
   },
-  createProject: async (data: { title: string; domain: string; description?: string; guideName?: string; teamMembers?: string; githubUrl?: string; demoUrl?: string }): Promise<Project> => {
+  createProject: async (data: { title: string; domain: string; description?: string; guideName?: string; guideUserId?:string; teamMembers?: string; githubUrl?: string; demoUrl?: string }): Promise<Project> => {
     const res = await api.post<ApiResponse<Project>>('/student/projects', data);
     return res.data.data;
   },

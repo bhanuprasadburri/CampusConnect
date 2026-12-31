@@ -29,6 +29,12 @@ public class ParentPortalController {
         return ResponseEntity.ok(ApiResponse.ok(parentPortalService.getWards(parent)));
     }
 
+    @PostMapping("/wards/{wardId}/requests")
+    public ApiResponse<com.campusconnect.dto.ServiceRequestDto> createRequest(@AuthenticationPrincipal String username, @PathVariable String wardId,
+        @jakarta.validation.Valid @RequestBody com.campusconnect.dto.CreateServiceRequestDto dto) {
+        return ApiResponse.ok(parentPortalService.createRequest(authService.getAuthenticatedUser(username), wardId, dto));
+    }
+
     @GetMapping("/wards/{wardId}/overview")
     public ResponseEntity<ApiResponse<ParentWardOverviewDto>> getWardOverview(
             @AuthenticationPrincipal String username,

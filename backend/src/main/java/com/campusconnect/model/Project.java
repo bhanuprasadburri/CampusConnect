@@ -35,6 +35,8 @@ public class Project {
 
     @Column(name = "guide_name")
     private String guideName;
+    private String guideUserId;
+    @Column(length=1000) private String reviewRemarks;
 
     @Column(name = "team_members", columnDefinition = "TEXT")
     private String teamMembers;

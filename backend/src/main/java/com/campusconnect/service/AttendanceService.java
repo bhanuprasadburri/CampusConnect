@@ -44,7 +44,7 @@ public class AttendanceService {
 
             BigDecimal pct = conducted > 0
                     ? BigDecimal.valueOf(attended * 100.0 / conducted).setScale(1, RoundingMode.HALF_UP)
-                    : BigDecimal.valueOf(100.0);
+                    : BigDecimal.ZERO;
 
             subjectAttendanceList.add(SubjectAttendanceDto.builder()
                     .subjectId(subject.getId())
@@ -60,14 +60,18 @@ public class AttendanceService {
         long totalMissed = totalConducted - totalAttended;
         BigDecimal overallPct = totalConducted > 0
                 ? BigDecimal.valueOf(totalAttended * 100.0 / totalConducted).setScale(1, RoundingMode.HALF_UP)
-                : BigDecimal.valueOf(92.0);
+                : BigDecimal.ZERO;
 
+        java.time.LocalDate today = java.time.LocalDate.now();
+        var monthly = attendanceRecordRepository.findByStudentAndSessionDateBetween(student, today.withDayOfMonth(1), today);
+        long monthlyPresent = monthly.stream().filter(r -> r.getStatus() == AttendanceStatus.PRESENT).count();
+        BigDecimal monthlyPercentage = monthly.isEmpty() ? BigDecimal.ZERO : BigDecimal.valueOf(100.0 * monthlyPresent / monthly.size()).setScale(1, RoundingMode.HALF_UP);
         return AttendanceSummaryDto.builder()
                 .overallPercentage(overallPct)
                 .totalConducted(totalConducted)
                 .totalAttended(totalAttended)
                 .totalMissed(Math.max(0, totalMissed))
-                .monthlyPercentage(BigDecimal.valueOf(96.0))
+                .monthlyPercentage(monthlyPercentage)
                 .requirementNote("Requirement: 75% minimum as per academic regulations")
                 .subjectAttendance(subjectAttendanceList)
                 .build();

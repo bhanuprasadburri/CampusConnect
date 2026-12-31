@@ -21,6 +21,7 @@ import java.util.Collections;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
+    private final com.campusconnect.repository.UserRepository users;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -33,7 +34,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String username = tokenProvider.getUsernameFromToken(jwt);
                 String role = tokenProvider.getRoleFromToken(jwt);
 
-                if (!StringUtils.hasText(username) || !StringUtils.hasText(role)) {
+                var account = users.findByUsername(username).orElse(null);
+                if (account == null || !"ACTIVE".equals(account.getStatus()) || !account.getRole().name().equals(role)
+                    || !account.getId().equals(tokenProvider.getUserIdFromToken(jwt)) || !account.getInstitutionId().equals(tokenProvider.getInstitutionIdFromToken(jwt))) {
                     logger.warn("Rejecting token with missing username or role claim");
                 } else {
                     SimpleGrantedAuthority authority = new SimpleGrantedAuthority(role);

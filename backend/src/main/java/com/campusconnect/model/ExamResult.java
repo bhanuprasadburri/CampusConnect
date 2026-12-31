@@ -50,6 +50,8 @@ public class ExamResult {
 
     @Column(name = "exam_session")
     private String examSession;
+    private String enteredBy;
+    private String verifiedBy;
 
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

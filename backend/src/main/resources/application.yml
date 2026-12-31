@@ -30,14 +30,27 @@ spring:
       path: /h2-console
 
 app:
+  demo:
+    student-password: "${DEMO_STUDENT_PASSWORD:}"
+    parent-password: "${DEMO_PARENT_PASSWORD:}"
+    staff-password: "${DEMO_STAFF_PASSWORD:}"
+  razorpay:
+    key-id: "${RAZORPAY_KEY_ID:}"
+    key-secret: "${RAZORPAY_KEY_SECRET:}"
+    webhook-secret: "${RAZORPAY_WEBHOOK_SECRET:}"
+  judge0:
+    base-url: "${JUDGE0_BASE_URL:}"
+    auth-token: "${JUDGE0_AUTH_TOKEN:}"
   jwt:
-    secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
-    expiration-ms: 86400000 # 24 hours
+    secret: ${APP_JWT_SECRET:}
+    expiration-ms: 3600000 # 1 hour
   cors:
-    allowed-origins: "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173"
+    allowed-origins: "${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173}"
 
 springdoc:
   api-docs:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+
+# Judge0 runs on a separate isolated host. No local process execution.

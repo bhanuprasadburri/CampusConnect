@@ -33,6 +33,11 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
+    private String department;
+    private String section;
+    private Integer semester;
+    private String assignedSubjectId;
+
     @Builder.Default
     private String status = "ACTIVE";
 

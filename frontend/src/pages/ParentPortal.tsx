@@ -246,34 +246,7 @@ export const ParentPortal: React.FC = () => {
   const [loadingData, setLoadingData] = useState(false);
   const [error, setError] = useState('');
 
-  // Manage local fee overrides (e.g. simulated payments)
-  const [localPaidFeeIds, setLocalPaidFeeIds] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(`campusconnect.parent.paidfees.${user?.username}`) || '[]');
-    } catch {
-      return [];
-    }
-  });
-
-  // Manage locally generated receipt numbers for simulated payments
-  const [localReceipts, setLocalReceipts] = useState<Record<string, string>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(`campusconnect.parent.receipts.${user?.username}`) || '{}');
-    } catch {
-      return {};
-    }
-  });
-
   const [retryCount, setRetryCount] = useState(0);
-
-  // Manage user-submitted parent requests
-  const [customRequests, setCustomRequests] = useState<any[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(`campusconnect.parent.requests.${user?.username}`) || '[]');
-    } catch {
-      return [];
-    }
-  });
 
   useEffect(() => {
     let current = true;
@@ -331,25 +304,9 @@ export const ParentPortal: React.FC = () => {
     localStorage.setItem(wardStorageKey(user?.username || 'parent'), id);
   };
 
-  const handlePayFeeSuccess = (feeId: string, receiptNo: string) => {
-    setLocalPaidFeeIds((prev) => {
-      const updated = [...prev, feeId];
-      localStorage.setItem(`campusconnect.parent.paidfees.${user?.username}`, JSON.stringify(updated));
-      return updated;
-    });
-    setLocalReceipts((prev) => {
-      const updated = { ...prev, [feeId]: receiptNo };
-      localStorage.setItem(`campusconnect.parent.receipts.${user?.username}`, JSON.stringify(updated));
-      return updated;
-    });
-  };
-
-  const handleAddRequest = (newRequest: any) => {
-    setCustomRequests((prev) => {
-      const updated = [newRequest, ...prev];
-      localStorage.setItem(`campusconnect.parent.requests.${user?.username}`, JSON.stringify(updated));
-      return updated;
-    });
+  const handleAddRequest = async (newRequest: any) => {
+    await apiClient.submitParentRequest(wardId, {requestType:newRequest.requestType,department:newRequest.department,description:newRequest.description});
+    setRetryCount(count=>count+1);
   };
 
   if (loadingWards) return <div className="page-loading">Loading Parent Portal…</div>;
@@ -373,21 +330,8 @@ export const ParentPortal: React.FC = () => {
 
   const profile = data?.profile || wards.find((ward) => ward.id === wardId);
 
-  // Apply fee overrides to overview data
-  const mergedData: ParentWardOverview | null = data
-    ? {
-        ...data,
-        fees: data.fees.map((fee) =>
-          localPaidFeeIds.includes(fee.id)
-            ? { ...fee, status: 'PAID', paidAt: fee.paidAt || new Date().toISOString(), receiptNo: localReceipts[fee.id] || fee.receiptNo || `REC-${Date.now().toString().slice(-6)}` }
-            : fee
-        ),
-        requests: [
-          ...customRequests.filter((req) => !req.wardId || req.wardId === wardId),
-          ...data.requests,
-        ],
-      }
-    : null;
+  // Server records are authoritative for fee status, receipts and requests.
+  const mergedData = data;
 
   return (
     <div className="portal-page parent-portal-page">
@@ -415,7 +359,6 @@ export const ParentPortal: React.FC = () => {
           selectedWardId={wardId}
           onWardChange={selectWard}
           parentName={parentName}
-          onPayFeeSuccess={handlePayFeeSuccess}
           onAddRequest={handleAddRequest}
         />
       )}
@@ -430,9 +373,8 @@ const ParentSection: React.FC<{
   selectedWardId: string;
   onWardChange: (id: string) => void;
   parentName: string;
-  onPayFeeSuccess: (feeId: string, receiptNo: string) => void;
-  onAddRequest: (req: any) => void;
-}> = ({ section, data, wards, selectedWardId, onWardChange, parentName, onPayFeeSuccess, onAddRequest }) => {
+  onAddRequest: (req: any) => Promise<void>;
+}> = ({ section, data, wards, selectedWardId, onWardChange, parentName, onAddRequest }) => {
   const navigate = useNavigate();
   const { profile, attendance, attendanceHistory, results, assignments, fees, notices, notifications, timetable, requests } = data;
 
@@ -1315,7 +1257,6 @@ const ParentSection: React.FC<{
         fees={fees}
         paidTotal={paidTotal}
         dueTotal={dueTotal}
-        onPayFeeSuccess={onPayFeeSuccess}
       />
     );
   }
@@ -1817,13 +1758,14 @@ const FeesView: React.FC<{
   fees: FeeRecord[];
   paidTotal: number;
   dueTotal: number;
-  onPayFeeSuccess: (feeId: string, receiptNo: string) => void;
-}> = ({ section, profile, fees, paidTotal, dueTotal, onPayFeeSuccess }) => {
+}> = ({ section, profile, fees, paidTotal, dueTotal }) => {
   const navigate = useNavigate();
   const [selectedFeeId, setSelectedFeeId] = useState<string>(fees.find((f) => f.status !== 'PAID')?.id || '');
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [paymentSuccess, setPaymentSuccess] = useState<string | null>(null);
+  const [paymentEnabled, setPaymentEnabled] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
+  useEffect(()=>{apiClient.getPaymentConfig().then(c=>setPaymentEnabled(c.enabled)).catch(console.error)},[]);
   const [viewReceiptFee, setViewReceiptFee] = useState<FeeRecord | null>(null);
 
   // Keep the selection valid when fees change (ward switch or after payment)
@@ -1835,17 +1777,13 @@ const FeesView: React.FC<{
 
   const selectedFee = fees.find((f) => f.id === selectedFeeId);
 
-  const handleSimulatedPayment = (e: React.FormEvent) => {
+  const handlePayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedFeeId || !selectedFee) return;
-
-    setIsProcessing(true);
-    setTimeout(() => {
-      const generatedReceipt = `REC-2026-${Date.now().toString().slice(-6)}`;
-      onPayFeeSuccess(selectedFeeId, generatedReceipt);
-      setIsProcessing(false);
-      setPaymentSuccess(generatedReceipt);
-    }, 1200);
+    if (!selectedFeeId || !selectedFee || !paymentEnabled) return;
+    setIsProcessing(true);setPaymentError('');
+    try {const {checkoutUrl}=await apiClient.initiateFeePayment(selectedFeeId);window.location.assign(checkoutUrl);}
+    catch(err:any){setPaymentError(err?.response?.data?.message || 'Payment provider unavailable.');}
+    finally{setIsProcessing(false);}
   };
 
   return (
@@ -1905,45 +1843,8 @@ const FeesView: React.FC<{
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSimulatedPayment}>
-                {paymentSuccess ? (
-                  <div className="parent-payment-success-card">
-                    <CheckCircle2 size={36} color="#059669" />
-                    <h3>Payment Successful!</h3>
-                    <p>
-                      Your payment of <strong>{money(selectedFee?.amount || 0)}</strong> has been confirmed and
-                      recorded in the college accounting system.
-                    </p>
-                    <div className="parent-receipt-pill">
-                      <span>Receipt Number:</span>
-                      <strong>{paymentSuccess}</strong>
-                    </div>
-                    <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
-                      <button
-                        type="button"
-                        className="solid-button"
-                        onClick={() => {
-                          if (selectedFee) {
-                            downloadReceipt(profile, { ...selectedFee, receiptNo: paymentSuccess, status: 'PAID' });
-                          }
-                        }}
-                      >
-                        <Download size={14} /> Download Official Receipt
-                      </button>
-                      <button
-                        type="button"
-                        className="outline-button"
-                        onClick={() => {
-                          setPaymentSuccess(null);
-                          navigate('/parent/fees');
-                        }}
-                      >
-                        Back to Fee Details
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
+              <form onSubmit={handlePayment}>
+                <>
                     <div className="parent-fee-selection-list">
                       {fees
                         .filter((fee) => fee.status !== 'PAID')
@@ -1967,26 +1868,8 @@ const FeesView: React.FC<{
                         ))}
                     </div>
 
-                    <h4 style={{ margin: '20px 0 10px', fontSize: '13px', color: '#1e293b' }}>
-                      Choose Payment Method
-                    </h4>
-                    <div className="parent-payment-methods">
-                      {['UPI', 'Credit / Debit Card', 'Net Banking', 'NEFT / RTGS'].map((m) => (
-                        <button
-                          type="button"
-                          key={m}
-                          className={paymentMethod === m ? 'selected' : ''}
-                          onClick={() => setPaymentMethod(m)}
-                        >
-                          {m === 'UPI' && <QrCode size={18} />}
-                          {m === 'Credit / Debit Card' && <CreditCard size={18} />}
-                          {m === 'Net Banking' && <IndianRupee size={18} />}
-                          {m === 'NEFT / RTGS' && <Receipt size={18} />}
-                          <strong>{m}</strong>
-                        </button>
-                      ))}
-                    </div>
-
+                    <p className="cc-secure">{paymentEnabled?'Select your payment method at the provider. Fee status updates after verified confirmation.':'Online payment is unavailable until the college configures its payment gateway.'}</p>
+                    {paymentError&&<p role="alert" className="cc-error">{paymentError}</p>}
                     <div className="parent-checkout-summary">
                       <div>
                         <span>Selected Fee Head:</span>
@@ -1998,7 +1881,7 @@ const FeesView: React.FC<{
                       </div>
                       <div>
                         <span>Payment Gateway:</span>
-                        <strong>CampusConnect Secure Gateway</strong>
+                        <strong>Razorpay hosted checkout</strong>
                       </div>
                       <div className="parent-checkout-total">
                         <span>Total Payable Amount:</span>
@@ -2008,14 +1891,13 @@ const FeesView: React.FC<{
 
                     <button
                       type="submit"
-                      disabled={isProcessing || !selectedFeeId}
+                      disabled={isProcessing || !selectedFeeId || !paymentEnabled}
                       className="solid-button parent-full-button"
                       style={{ marginTop: '16px', padding: '14px' }}
                     >
                       {isProcessing ? 'Processing Secure Payment…' : `Pay ${money(selectedFee?.amount || 0)} Now`}
                     </button>
-                  </>
-                )}
+                </>
               </form>
             )}
           </Panel>
@@ -2681,7 +2563,7 @@ const RequestsView: React.FC<{
   requests: ParentWardOverview['requests'];
   profile: StudentProfile;
   wards: StudentProfile[];
-  onAddRequest: (req: any) => void;
+  onAddRequest: (req: any) => Promise<void>;
 }> = ({ requests, profile, wards, onAddRequest }) => {
   const [requestType, setRequestType] = useState('LEAVE_OF_ABSENCE');
   const [fromDate, setFromDate] = useState(new Date().toISOString().slice(0, 10));
@@ -2691,28 +2573,17 @@ const RequestsView: React.FC<{
   const [submitting, setSubmitting] = useState(false);
   const [submittedMessage, setSubmittedMessage] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [requestError,setRequestError]=useState('');
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) return;
-
-    setSubmitting(true);
-    setTimeout(() => {
-      const newReq = {
-        id: `req-${Date.now()}`,
-        wardId: profile.id,
-        requestType,
-        department: 'Academic Affairs & Hostel Admin',
-        description: `[From: ${fromDate} to ${toDate}] ${reason}`,
-        status: 'SUBMITTED',
-        createdAt: new Date().toISOString(),
-        resolutionRemarks: 'Application submitted by parent. Forwarded to Head of Department for review.',
-      };
-      onAddRequest(newReq);
-      setSubmitting(false);
-      setReason('');
-      setSubmittedMessage('Your leave application has been submitted to the department successfully!');
-      setTimeout(() => setSubmittedMessage(''), 5000);
-    }, 600);
+    if (fromDate>toDate){setRequestError('End date must not be before start date.');return;}
+    setSubmitting(true);setRequestError('');
+    try {
+      await onAddRequest({requestType,department:'Academic Affairs & Hostel Admin',description:`[From: ${fromDate} to ${toDate}] ${reason}. Contact: ${phone}`});
+      setReason('');setSubmittedMessage('Your application has been submitted to the department.');
+    } catch(err:any){setRequestError(err?.response?.data?.message||'Unable to submit the request. Please try again.');}
+    finally {setSubmitting(false);}
   };
 
   return (
@@ -2737,7 +2608,7 @@ const RequestsView: React.FC<{
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="parent-request-form">
+          <form onSubmit={handleSubmit} className="parent-request-form">{requestError&&<p className="cc-error" role="alert">{requestError}</p>}
             <div className="parent-form-row">
               <label>
                 Request Category

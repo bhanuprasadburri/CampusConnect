@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Component
+@org.springframework.context.annotation.Profile("dev")
 @RequiredArgsConstructor
 @Slf4j
 public class DataLoader implements CommandLineRunner {
@@ -37,13 +38,30 @@ public class DataLoader implements CommandLineRunner {
     private final ServiceRequestRepository serviceRequestRepository;
     private final FeeRecordRepository feeRecordRepository;
     private final PasswordEncoder passwordEncoder;
+    @org.springframework.beans.factory.annotation.Value("${app.demo.student-password:}")
+    private String configuredStudentPassword;
+    @org.springframework.beans.factory.annotation.Value("${app.demo.parent-password:}")
+    private String configuredParentPassword;
+    @org.springframework.beans.factory.annotation.Value("${app.demo.staff-password:}")
+    private String configuredStaffPassword;
+    private String studentPassword, parentPassword, staffPassword;
+    private String localPassword(String type, String configured) {
+        if (!configured.isBlank()) return configured;
+        String generated = java.util.UUID.randomUUID().toString();
+        log.info("Local development only — generated {} account password: {}", type, generated);
+        return generated;
+    }
 
     @Override
     @Transactional
     public void run(String... args) {
+        studentPassword = localPassword("student", configuredStudentPassword);
+        parentPassword = localPassword("parent", configuredParentPassword);
+        staffPassword = localPassword("staff", configuredStaffPassword);
         if (institutionRepository.count() > 0) {
             ensureDemoAssignmentCoverage();
             ensureDemoParentAccount();
+        ensureDemoStaffAccounts();
             log.info("Database already seeded with demo data.");
             return;
         }
@@ -64,7 +82,7 @@ public class DataLoader implements CommandLineRunner {
                 .institutionId(nec.getId())
                 .email("student@college.edu")
                 .username("22CS001")
-                .passwordHash(passwordEncoder.encode("Password@123"))
+                .passwordHash(passwordEncoder.encode(studentPassword))
                 .role(Role.ROLE_STUDENT)
                 .status("ACTIVE")
                 .build();
@@ -76,8 +94,8 @@ public class DataLoader implements CommandLineRunner {
                 .institutionId(nec.getId())
                 .rollNo("22CS001")
                 .regNo("228N1A0501")
-                .firstName("Bhanu Prasad")
-                .lastName("Burri")
+                .firstName("Demo")
+                .lastName("Student")
                 .department("Computer Science & Engineering")
                 .program("B.Tech")
                 .currentYear(3)
@@ -85,7 +103,7 @@ public class DataLoader implements CommandLineRunner {
                 .section("CSE-B")
                 .phone("+91 98765 43210")
                 .cgpa(new BigDecimal("8.45"))
-                .guardianName("Srinivasa Rao Burri")
+                .guardianName("Demo Guardian")
                 .guardianPhone("+91 98765 00000")
                 .guardianEmail("parent@college.edu")
                 .profilePhotoUrl("")
@@ -257,7 +275,7 @@ public class DataLoader implements CommandLineRunner {
                 .domain("IoT · Web Application")
                 .description("An automated attendance tracking platform utilizing AI camera vision and expiring dynamic QR codes.")
                 .guideName("Prof. R. Kumar")
-                .teamMembers("Bhanu Prasad Burri, Rahul S., Sneha K.")
+                .teamMembers("Demo Student, Teammate A, Teammate B")
                 .githubUrl("https://github.com/bhanu/smart-attendance")
                 .demoUrl("https://smart-attendance.demo.com")
                 .status(ProjectStatus.IN_PROGRESS)
@@ -270,7 +288,7 @@ public class DataLoader implements CommandLineRunner {
                 .domain("Full-Stack Cloud SaaS")
                 .description("Enterprise ERP system integrating student, parent, faculty and administrative operations.")
                 .guideName("Prof. P. Reddy")
-                .teamMembers("Bhanu Prasad Burri")
+                .teamMembers("Demo Student")
                 .githubUrl("https://github.com/bhanu/campusconnect")
                 .demoUrl("https://campusconnect.demo.com")
                 .status(ProjectStatus.APPROVED)
@@ -439,6 +457,23 @@ public class DataLoader implements CommandLineRunner {
 
         log.info("Demo database initialization completed successfully!");
         ensureDemoParentAccount();
+        ensureDemoStaffAccounts();
+    }
+
+    private void ensureDemoStaffAccounts() {
+        Institution institution = institutionRepository.findByCode("NEC").orElse(null);
+        if (institution == null) return;
+        String dept = "Computer Science & Engineering";
+        String subjectId = subjectRepository.findByInstitutionIdAndDepartmentAndSemester(institution.getId(), dept, 5)
+                .stream().filter(s -> "CS501".equals(s.getCode())).map(Subject::getId).findFirst().orElse(null);
+        for (Role role : List.of(Role.ROLE_ADMIN, Role.ROLE_FACULTY, Role.ROLE_COORDINATOR, Role.ROLE_HOD, Role.ROLE_PRINCIPAL, Role.ROLE_MANAGEMENT, Role.ROLE_PLACEMENT, Role.ROLE_EXAMINATION)) {
+            String username = role.name().substring(5).toLowerCase(java.util.Locale.ROOT);
+            if (!userRepository.existsByUsername(username)) {
+                userRepository.save(User.builder().institutionId(institution.getId()).username(username)
+                    .email(username+"@college.edu").passwordHash(passwordEncoder.encode(staffPassword))
+                    .role(role).department(dept).section("CSE-B").semester(5).assignedSubjectId(subjectId).build());
+            }
+        }
     }
 
     private void ensureDemoParentAccount() {
@@ -451,29 +486,29 @@ public class DataLoader implements CommandLineRunner {
                     .institutionId(institution != null ? institution.getId() : "default-inst")
                     .email(parentEmail)
                     .username(parentEmail)
-                    .passwordHash(passwordEncoder.encode("Parent@123"))
+                    .passwordHash(passwordEncoder.encode(parentPassword))
                     .role(Role.ROLE_PARENT)
                     .status("ACTIVE")
                     .build());
-            log.info("Created demo parent account (parent@college.edu / Parent@123)");
+            log.info("Created demo parent account");
         }
 
         // 2. Ensure Primary Ward (22CS001) is linked
         StudentProfile primaryWard = studentProfileRepository.findByRollNo("22CS001").orElse(null);
         if (primaryWard != null && (primaryWard.getGuardianEmail() == null || primaryWard.getGuardianEmail().isBlank())) {
             primaryWard.setGuardianEmail(parentEmail);
-            primaryWard.setGuardianName("Srinivasa Rao Burri");
+            primaryWard.setGuardianName("Demo Guardian");
             primaryWard.setGuardianPhone("+91 98765 00000");
             studentProfileRepository.save(primaryWard);
         }
 
-        // 3. Ensure Second Ward (24CS042 - Ananya Burri, 1st Year) exists for multi-ward switching
+        // 3. Ensure Second Ward (24CS042 - Second Demo Student, 1st Year) exists for multi-ward switching
         if (institution != null && studentProfileRepository.findByRollNo("24CS042").isEmpty()) {
             User studentUser2 = User.builder()
                     .institutionId(institution.getId())
-                    .email("ananya.burri@college.edu")
+                    .email("second.student@college.edu")
                     .username("24CS042")
-                    .passwordHash(passwordEncoder.encode("Password@123"))
+                    .passwordHash(passwordEncoder.encode(studentPassword))
                     .role(Role.ROLE_STUDENT)
                     .status("ACTIVE")
                     .build();
@@ -484,8 +519,8 @@ public class DataLoader implements CommandLineRunner {
                     .institutionId(institution.getId())
                     .rollNo("24CS042")
                     .regNo("248N1A0542")
-                    .firstName("Ananya")
-                    .lastName("Burri")
+                    .firstName("Second")
+                    .lastName("Student")
                     .department("Computer Science & Engineering")
                     .program("B.Tech")
                     .currentYear(1)
@@ -493,7 +528,7 @@ public class DataLoader implements CommandLineRunner {
                     .section("CSE-A")
                     .phone("+91 98765 43211")
                     .cgpa(new BigDecimal("9.10"))
-                    .guardianName("Srinivasa Rao Burri")
+                    .guardianName("Demo Guardian")
                     .guardianPhone("+91 98765 00000")
                     .guardianEmail(parentEmail)
                     .profilePhotoUrl("")
@@ -538,7 +573,7 @@ public class DataLoader implements CommandLineRunner {
                         .build());
             }
 
-            log.info("Created second linked ward (24CS042 - Ananya Burri) for multi-ward testing.");
+            log.info("Created second linked ward (24CS042 - Second Demo Student) for multi-ward testing.");
         }
     }
 

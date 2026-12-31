@@ -16,10 +16,13 @@ public class JwtTokenProvider {
     @Value("${app.jwt.secret}")
     private String jwtSecret;
 
+    private final SecretKey developmentKey = Jwts.SIG.HS256.key().build();
+
     @Value("${app.jwt.expiration-ms:86400000}")
     private long jwtExpirationMs;
 
     private SecretKey getSigningKey() {
+        if (jwtSecret.isBlank()) return developmentKey;
         byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
         return Keys.hmacShaKeyFor(keyBytes);
     }

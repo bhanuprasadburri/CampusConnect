@@ -11,6 +11,7 @@ import java.util.Optional;
 
 @Repository
 public interface AssignmentSubmissionRepository extends JpaRepository<AssignmentSubmission, String> {
+    List<AssignmentSubmission> findByAssignmentSubjectInstitutionId(String institutionId);
     List<AssignmentSubmission> findByStudent(StudentProfile student);
     Optional<AssignmentSubmission> findByAssignmentAndStudent(Assignment assignment, StudentProfile student);
 }

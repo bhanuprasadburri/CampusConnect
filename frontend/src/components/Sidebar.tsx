@@ -5,6 +5,7 @@ import {
   User,
   GraduationCap,
   CalendarCheck,
+  QrCode,
   Calendar,
   FileSpreadsheet,
   CheckSquare,
@@ -31,6 +32,7 @@ import {
   PanelLeftOpen
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { staffNav, roleLabel, staffRoles } from '../pages/StaffPortal';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -48,12 +50,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { logout, user } = useAuth();
   const navigate = useNavigate();
   const isParent = user?.role === 'ROLE_PARENT';
+  const isStaff = staffRoles.includes(user?.role || '');
 
   const studentNavItems = [
     { to: '/', label: 'Dashboard', icon: Home },
     { to: '/profile', label: 'My Profile', icon: User },
     { to: '/academics', label: 'Academic Overview', icon: GraduationCap },
     { to: '/attendance', label: 'Attendance', icon: CalendarCheck },
+    { to: '/attendance/scan', label: 'Scan Attendance QR', icon: QrCode },
     { to: '/timetable', label: 'Timetable', icon: Calendar },
     { to: '/examinations', label: 'Examinations', icon: FileSpreadsheet },
     { to: '/assignments', label: 'Assignments', icon: CheckSquare },
@@ -65,6 +69,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { to: '/services', label: 'Campus Services', icon: Building2 },
     { to: '/coding', label: 'Coding Practice', icon: Code },
     { to: '/messages', label: 'Messages & Helpdesk', icon: HelpCircle },
+    { to: '/settings', label: 'Settings', icon: Settings },
   ];
   const parentNavItems = [
     { to: '/parent', label: 'Dashboard', icon: Home },
@@ -89,7 +94,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { to: '/parent/requests', label: 'Leave / Applications', icon: ClipboardList },
     { to: '/parent/settings', label: 'Settings', icon: Settings },
   ];
-  const navItems = isParent ? parentNavItems : studentNavItems;
+  const navItems = isStaff ? [...staffNav(user?.role), {to:'/staff-settings',label:'Settings',icon:Settings}] : isParent ? parentNavItems : studentNavItems;
 
   const handleLogout = () => {
     logout();
@@ -137,7 +142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {!isCollapsed && (
-        <div className="label">{isParent ? 'Parent Portal' : 'Student Workspace'}</div>
+        <div className="label">{isStaff ? roleLabel(user?.role) : isParent ? 'Parent Portal' : 'Student Workspace'}</div>
       )}
 
       <nav className="sidebar-nav">
@@ -151,7 +156,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/' || item.to === '/parent'}
+              end={item.to === '/' || item.to === '/parent' || item.to === '/staff' || item.to === '/attendance'}
               className={({ isActive }) => `nav ${isActive ? 'active' : ''} ${isCollapsed ? 'nav-collapsed' : ''}`}
               onClick={onClose}
               title={isCollapsed ? item.label : undefined}
@@ -176,7 +181,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {!isCollapsed && (
         <div className="sidefoot">
-          {isParent ? <>Supporting student<br />success together</> : <>Better learning<br />Brighter future</>}
+          {user?.institutionName || 'CampusConnect'}
         </div>
       )}
     </aside>
