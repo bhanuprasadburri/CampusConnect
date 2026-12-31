@@ -57,5 +57,22 @@ public class CodeExecutionService {
         catch(Exception e){throw new BadRequestException("Could not contact the configured coding judge");}
         finally {slots.release();}
     }
+    public String judgeCase(String language,String source,String stdin,String expected){
+        if(baseUrl.isBlank())throw new BadRequestException("Coding judge is not configured");
+        Integer languageId=LANGUAGES.get(language);if(languageId==null)throw new BadRequestException("Unsupported programming language");
+        if(source==null||source.isBlank()||source.length()>20000||stdin==null||stdin.length()>10000||expected==null||expected.length()>10000)throw new BadRequestException("Invalid submission");
+        if(!slots.tryAcquire())throw new RateLimitException("Coding judge is busy");
+        try{
+            var payload=Map.of("source_code",source,"language_id",languageId,"stdin",stdin,"expected_output",expected,"cpu_time_limit",2,"wall_time_limit",5,"memory_limit",128000,"enable_network",false);
+            var builder=HttpRequest.newBuilder(URI.create(baseUrl+"/submissions?base64_encoded=false&wait=true")).timeout(Duration.ofSeconds(20)).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(payload)));
+            if(!authToken.isBlank())builder.header("X-Auth-Token",authToken);
+            var response=http.send(builder.build(),HttpResponse.BodyHandlers.ofString());
+            if(response.statusCode()!=200&&response.statusCode()!=201)return "JUDGE_UNAVAILABLE";
+            return switch(mapper.readTree(response.body()).path("status").path("id").asInt()){
+                case 3 -> "ACCEPTED";case 4 -> "WRONG_ANSWER";case 5 -> "TIME_LIMIT";case 6 -> "COMPILATION_ERROR";
+                case 7,8,9,10,11,12,14 -> "RUNTIME_ERROR";default -> "JUDGE_UNAVAILABLE";
+            };
+        }catch(InterruptedException e){Thread.currentThread().interrupt();return "JUDGE_UNAVAILABLE";}catch(Exception e){return "JUDGE_UNAVAILABLE";}finally{slots.release();}
+    }
     private String field(JsonNode result,String key){String s=result.path(key).asText("");return s.length()>65536?s.substring(0,65536):s;}
 }

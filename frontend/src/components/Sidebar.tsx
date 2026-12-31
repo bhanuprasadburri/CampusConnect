@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { staffNav, roleLabel, staffRoles } from '../pages/StaffPortal';
+import {campusNav,specialRoles,specialRoleLabel} from '../pages/campusNavigation';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -94,7 +95,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { to: '/parent/requests', label: 'Leave / Applications', icon: ClipboardList },
     { to: '/parent/settings', label: 'Settings', icon: Settings },
   ];
-  const navItems = isStaff ? [...staffNav(user?.role), {to:'/staff-settings',label:'Settings',icon:Settings}] : isParent ? parentNavItems : studentNavItems;
+  const specialized = specialRoles.includes(user?.role||'');
+  const extensions=campusNav(user?.role);
+  const navItems = specialized ? [...extensions,{to:'/account-settings',label:'Settings',icon:Settings}] : isStaff ? [...staffNav(user?.role), ...extensions, {to:'/staff-settings',label:'Settings',icon:Settings}] : isParent ? [...parentNavItems,...extensions] : [...studentNavItems,...extensions];
 
   const handleLogout = () => {
     logout();
@@ -142,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {!isCollapsed && (
-        <div className="label">{isStaff ? roleLabel(user?.role) : isParent ? 'Parent Portal' : 'Student Workspace'}</div>
+        <div className="label">{specialized ? specialRoleLabel(user?.role) : isStaff ? roleLabel(user?.role) : isParent ? 'Parent Portal' : 'Student Workspace'}</div>
       )}
 
       <nav className="sidebar-nav">

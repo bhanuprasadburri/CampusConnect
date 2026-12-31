@@ -42,11 +42,15 @@ public class SecurityConfig {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
-                .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::disable)) // For H2 console
+                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/v1/auth/login",
+                                "/api/v1/auth/mfa/setup",
+                                "/api/v1/auth/mfa/confirm",
+                                "/api/v1/public/admissions/**",
+                                "/api/v1/public/documents/**",
                                 "/api/v1/payments/webhook",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",

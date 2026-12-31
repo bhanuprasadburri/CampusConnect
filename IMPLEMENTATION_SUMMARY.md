@@ -1,34 +1,41 @@
-# Implementation status against merged master specification v3
+# CampusConnect — implementation status against merged master specification v3
 
-This branch extends the existing Student and Parent portals without discarding the original pages. It introduces a warm ivory/cypress/brass visual identity and professional responsive staff workspace, a public landing screen, account settings and consistent role routing.
+This branch builds on commit 6839654, preserves the original student/parent/staff portals and expands the single-college product to all 18 authenticated roles. It adds a responsive cypress, ivory and brass campus workspace, role-filtered navigation, protected API actions, database-backed records, public admissions and public document-verification routes. It is a **development/testable application**, not a production-certified college ERP or a completed acceptance test of every requirement in the 51-section v3 specification.
 
-## Implemented and connected to local H2-backed REST APIs
+## Module coverage
 
-- Development seed accounts for ten roles, role-restricted routes/APIs, institution scope, explicit faculty and coordinator class scope, HOD department filtering and leadership summary views.
-- Student/parent academic records, attendance, QR recording, timetable, notices, assignment status, placement applications, campus requests and fee records.
-- Staff attendance, assignment grading, timetable scheduling, notice publication, placement drives and application status, project review, exam marks entry/two-person verification, service-request status, admin account creation, guardian linking and audit history.
-- Removed browser-only parent payment/receipt simulation and local-storage request simulation. Fee status and guardian requests now originate from backend state.
-- Removed local process execution of submitted student code. Configurable isolated Judge0 adapter.
-- Fixed cross-tenant/closed placement application checks, assignment scope and deadline checks, student self-approval of projects and self-edit of guardian email.
-- Responsive shared theme and staff navigation, public landing page, sign-in, staff/student settings, data-driven staff metrics and searchable data tables.
+| Specification area | Implemented in this source | Further acceptance / implementation |
+|---|---|---|
+| Public website and admissions | Public landing, intake/application, private tracking token, verification, closed-intake merit offers, manually verified matriculation | Full college CMS, uploads, applicant identity verification, institutional quotas, admission payment and reconciliation |
+| Identity and 18 roles | Local development accounts, JWT role routing, institution-scoped services, account lockout, session revocation, encrypted TOTP enrollment and replay checks, required privileged MFA in prod | SSO, verified onboarding, forced password rotation, recovery, distributed rate limits, full permission/security audit |
+| Academic core | Existing student, parent, faculty, coordinator, HOD, principal, management workflows; live marks, timetable, assignments, QR attendance | Official academic policies, campus-location verification, durable QR signing across instances, comprehensive accessibility and regression testing |
+| Examinations | Scheduled examinations/overlap checks, seat allocation, eligibility checks, published marks, revaluation request/fee/review | Official hall-ticket and grade-card formats/signatures, semester-specific eligibility, university exports and marking rules |
+| Learning | Author/publish courses and lessons, enrollment/progress, timed assessments, shuffled questions/options, autosave, flag logging and auto-submit/score | Multimedia storage, advanced question types, rubric/manual subjective grading, accommodation and proctoring review |
+| Coding | Existing editor, problem authoring, hidden/sample tests, timed availability, persisted verdict history; isolated Judge0 adapter | Configured/verified judge, full contests, leaderboard, anti-plagiarism, load testing |
+| Projects | Guide/coordinator/HOD approval, milestones, weekly progress, evidence review and approved showcase | Verified team memberships, complete rubric, repository uploads/integration |
+| Placement/recruitment | Existing drives and application status; recruiter company/job approval, applicant consent and scoped candidates | Institute-specific eligibility, recruiter verification/interviews/offer reconciliation and placement policy |
+| Library | Catalogue, copies, reserve/issue/renew/return, overdue fee records | ISBN/barcode integrations, acquisition and inventory audit, college fine/renewal policy |
+| Hostel | Room capacity, allocation, outpass/maintenance requests and ledger charges | Room transfers, visitor/security integration, mess and occupancy policies |
+| Transport | Routes, stops, allocation, fee charges, authorized manually reported vehicle position | Real GPS device/app, maps, geofencing and telemetry freshness |
+| Alumni | Alumni profiles, verification, mentoring and referral records | Membership, donation and reunion processes, verified real connectivity |
+| Grievance | Confidential complaints, role-scoped handling, status and response, deadline | Committee-specific case workflow, escalation jobs, anonymous safe reporting process |
+| Events | Create events, limited registrations, scoped calendars/records | Calendar provider synchronization and attendance/check-in |
+| Finance | Ledger charges and aggregates; hosted Razorpay payment link and verified webhook from prior branch | Live test credentials, reconciliation/refunds, sequential official receipts, Tally/accounting |
+| Faculty HR | Leave requests and two-step approval, externally sourced payroll entry and approval | Leave balance policies, attendance/HR integration, real payroll/pay-slip and Tally exports |
+| Documents | Record issuance, verification code/token, public verification, print/QR | Signed PDF/object storage/DigiLocker and revocation lifecycle acceptance |
+| Master data | Admin CSV preview/import (valid rows, row errors, generated temporary credentials), manually verified promotion/hold records | Full master-data CRUD, large imports/export, policy-driven rollover, archive and rollback |
+| Accreditation and insights | Course outcome and program outcome mapping, recorded assessment evidence, calculated attainment, rule-based academic warning summaries | Official NBA/NAAC/NIRF exports, validated attainment rules, data completeness, ML (not implemented) |
+| System administration | Restricted system metadata and scoped role access | Operational health, delegated provisioning, backups/restores, incident management |
+| UI / PWA | Responsive campus workspace, role-specific forms and tables, status feedback, manifest/icon | Full browser/device/a11y acceptance, complete individual bespoke module screens, offline service worker and notifications |
 
-## Partially implemented / requires further work
+## Integration requirements
 
-- Payments: Razorpay hosted payment link initiation and HMAC-signed webhook processing with duplicate protection. Credentials and live provider tests absent. Need real reconciliation, retry/reissue after expiry, refund approval and sequential official receipts.
-- Coding: Judge0 adapter present, but no configured/verified judge, hidden test case/contest server or provider integration acceptance.
-- Exam results: draft/independent verification works for a simple example policy, but exam schedule, hall ticket/seat allocation, assessments, revaluation, official grading policies and university exports require server workflows. Legacy screens contain illustrative/static schedules.
-- Projects: basic guide/coordinator/HOD state transitions/audit. Milestones, team identity verification, rubric, weekly updates, showcase and repository filters are incomplete. Previously seeded projects lack verified guide IDs.
-- Student services: verified requests/status workflow, no signed certificate storage or official PDF verification.
-- Public college site: landing and portal access only, not full site CMS/admissions workflow.
-- Onboarding: staff/parent account and guardian mapping, not self-registration, student bulk import or promotion.
-- Notifications: in-app only; no actual SMS, WhatsApp, Firebase or email.
-- Attendance: QR tokens expire, cryptographic identity and class scope checked. A student sharing a live token can still bypass physical presence; multi-instance token keys, session revocation, duplicate-race handling and campus-location policy need hardening. The demo timetable/attendance datasets aren't an official college schedule.
-- Tenant readiness: institution is checked at API/service boundaries on newly connected flows; not comprehensive database row-level security or a completed tenant-ready production schema.
+See README and .env.example for local and provider configuration. Student/parent/staff data is persisted in the selected backend database, with seed demo data in the H2 development profile. PostgreSQL is configured but production PostgreSQL has not been exercised here; schema generation is not a substitute for reviewed, versioned migrations. Real payments and isolated judge execution must be tested with actual test providers. No external SSO, cloud storage, live GPS, email/SMS/WhatsApp/FCM, DigiLocker, Tally or university integrations are claimed.
 
-## Not implemented
+MFA uses an encrypted authenticator secret, replay rejection and password-based first enrollment. For production use configure an independent persistent 32-byte encryption key, verify the account holder before enrollment, and establish an audited recovery and key-management policy. Do not deploy demo users or real student data with the development profile.
 
-Google/Microsoft SSO, mandatory MFA, distributed session revocation and rate limits; complete admissions, recruiter self-service, full LMS/tests with proctoring, library, hostel, transport/GPS, alumni, leave and payroll, accreditation/OBE, AI insights, complete grievance escalation, calendar integration, dedicated documents/object storage, PWA offline support, Redis, full analytics, automated academic rollover, backups and operational monitoring. The old UI includes illustrative content in some student/parent pages and must be reviewed before real use.
+The application retains older screens and legacy illustrative content outside the upgraded workflows; review all data sources and UI before institutional use. The new workspace is a functional shared design, not a claim that every v3 page has a bespoke design. Parent exam navigation uses database-backed schedules instead of the old sample calendar. Some functions use a single-instance database lock and unpaginated institution-scoped queries; production load, distributed concurrency, performance, security, privacy, backups and accessibility are separate acceptance gates.
 
 ## Verification
 
-Run `mvn test` in backend and `npm ci && npm run build` in frontend. Automated checks cover core role security, faculty scope, attendance across portals, guardian linking, notice publication, parent request persistence, project-review permissions, payment HMAC and repeated delivery, QR class checks/duplicates, and separation of exam mark entry/verification. These tests use a seeded H2 database. They do not establish production readiness, full accessibility compliance or live provider interoperability.
+Run `mvn test` under backend and `npm ci && npm run build` under frontend. The automated tests exercise local H2 workflows and negative access/validation cases; they do not demonstrate live provider interoperability, production data safety or full visual regression coverage. The production frontend build may report large JavaScript chunks, especially the isolated coding workspace. CI also runs these checks when pushed.

@@ -203,7 +203,7 @@ public class StaffService {
     @Transactional
     public void createAccount(String username,StaffInput i) {
         User a=auth.getAuthenticatedUser(username);require(a,Role.ROLE_ADMIN);
-        if (!List.of(Role.ROLE_FACULTY,Role.ROLE_COORDINATOR,Role.ROLE_HOD,Role.ROLE_PARENT,Role.ROLE_PLACEMENT,Role.ROLE_EXAMINATION).contains(i.role())) throw new BadRequestException("Account role cannot be provisioned here");
+        if (!List.of(Role.ROLE_FACULTY,Role.ROLE_COORDINATOR,Role.ROLE_HOD,Role.ROLE_PARENT,Role.ROLE_PLACEMENT,Role.ROLE_EXAMINATION,Role.ROLE_ADMISSIONS,Role.ROLE_LIBRARIAN,Role.ROLE_WARDEN,Role.ROLE_TRANSPORT,Role.ROLE_INSTRUCTOR,Role.ROLE_ALUMNI,Role.ROLE_RECRUITER,Role.ROLE_SYSTEM_ADMIN).contains(i.role())) throw new BadRequestException("Account role cannot be provisioned here");
         if (users.findByUsernameOrEmail(i.username(),i.username()).isPresent() || users.findByUsernameOrEmail(i.email(),i.email()).isPresent()) throw new BadRequestException("Username or email already exists");
         if (List.of(Role.ROLE_FACULTY,Role.ROLE_COORDINATOR,Role.ROLE_HOD).contains(i.role()) && (i.department()==null||i.department().isBlank()))throw new BadRequestException("Department is required");
         if(List.of(Role.ROLE_FACULTY,Role.ROLE_COORDINATOR).contains(i.role())&&(i.section()==null||i.section().isBlank()||i.semester()==null||i.semester()<1||i.semester()>12))throw new BadRequestException("Section and semester are required");
@@ -247,7 +247,7 @@ public class StaffService {
         User a=auth.getAuthenticatedUser(username);require(a,Role.ROLE_EXAMINATION);
         var e=exams.findById(id).filter(x->hasStudent(a,x.getStudent())&&sameInstitution(a,x.getSubject().getInstitutionId())).orElseThrow(()->new ResourceNotFoundException("Marks not found"));
         if(Boolean.TRUE.equals(e.getIsPublished())||e.getEnteredBy()==null||e.getEnteredBy().equals(a.getId()))throw new BadRequestException("Marks must be verified by a different examination officer");
-        e.setVerifiedBy(a.getId());e.setIsPublished(true);exams.save(e);audit(a,"MARKS_VERIFIED_PUBLISHED",id,e.getTotalMarks().toString());
+        e.setVerifiedBy(a.getId());e.setIsPublished(true);e.setPublishedAt(LocalDateTime.now());exams.save(e);audit(a,"MARKS_VERIFIED_PUBLISHED",id,e.getTotalMarks().toString());
         notify(e.getStudent().getUser(),"Result published",e.getExamSession(),"EXAM","/academics");
     }
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { homeForRole } from '../pages/campusNavigation';
 
 export const ProtectedRoute: React.FC<{ allowedRoles?: string[] }> = ({ allowedRoles }) => {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -15,9 +16,7 @@ export const ProtectedRoute: React.FC<{ allowedRoles?: string[] }> = ({ allowedR
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (allowedRoles && !allowedRoles.includes(user?.role || '')) {
-    if (user?.role === 'ROLE_PARENT') return <Navigate to="/parent" replace />;
-    if (user?.role === 'ROLE_STUDENT') return <Navigate to="/" replace />;
-    return <Navigate to="/staff" replace />;
+    return <Navigate to={homeForRole(user?.role)} replace />;
   }
   return <Outlet />;
 };

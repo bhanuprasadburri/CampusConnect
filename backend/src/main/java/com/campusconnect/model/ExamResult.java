@@ -52,6 +52,7 @@ public class ExamResult {
     private String examSession;
     private String enteredBy;
     private String verifiedBy;
+    private LocalDateTime publishedAt;
 
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

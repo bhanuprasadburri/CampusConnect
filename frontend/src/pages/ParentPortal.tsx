@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { apiClient } from '../api/client';
 import { Assignment, AttendanceRecord, FeeRecord, Notice, Notification, ParentWardOverview, SemesterResult, StudentProfile } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { getUpcomingExams, Exam } from '../data/exams';
+import type { Exam } from '../data/exams';
 import {
   Activity, AlertTriangle, ArrowRight, Award, BookOpen, CalendarDays,
   Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleAlert,
@@ -392,7 +392,21 @@ const ParentSection: React.FC<{
   const dueTotal = dueFees.reduce((sum, fee) => sum + fee.amount, 0);
   const shortageSubjects = attendance.subjectAttendance.filter((subject) => subject.percentage < 75);
 
-  const upcomingExams = useMemo(() => getUpcomingExams(), []);
+  const [upcomingExams, setUpcomingExams] = useState<Exam[]>([]);
+  useEffect(() => {
+    let active = true;
+    setUpcomingExams([]);
+    apiClient.campusOverview('exam-office').then((overview) => {
+      if (!active) return;
+      const schedule = (overview.exams || []).filter((exam: any) => exam.department === profile.department && Number(exam.semester) === profile.currentSemester && (!exam.section || exam.section === profile.section) && new Date(exam.endsAt) >= new Date());
+      setUpcomingExams(schedule.map((exam: any) => {
+        const seat = (overview.seats || []).find((item: any) => item.examId === exam.id && item.studentId === profile.id);
+        const time = (value: string) => new Date(value).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        return { date: new Date(exam.startsAt), start: time(exam.startsAt), end: time(exam.endsAt), code: exam.code || '', subject: exam.subject, type: exam.type, room: seat?.room || exam.room, seat: seat?.seat || 'Not assigned' };
+      }).sort((a: Exam, b: Exam) => a.date.getTime() - b.date.getTime()));
+    }).catch(() => { if (active) setUpcomingExams([]); });
+    return () => { active = false; };
+  }, [profile.id, profile.department, profile.currentSemester, profile.section]);
 
   const weeklyAttendance = useMemo(() => {
     const buckets = Array.from({ length: 6 }, (_, index) => ({ label: `W${index + 1}`, present: 0, total: 0 }));
@@ -406,7 +420,7 @@ const ParentSection: React.FC<{
     });
     return buckets.map((bucket) => ({
       label: bucket.label,
-      value: bucket.total ? Math.round((bucket.present * 100) / bucket.total) : (attendance.overallPercentage || 85),
+      value: bucket.total ? Math.round((bucket.present * 100) / bucket.total) : (attendance.overallPercentage || 0),
     }));
   }, [attendanceHistory, attendance.overallPercentage]);
 

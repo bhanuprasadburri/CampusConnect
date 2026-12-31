@@ -27,7 +27,7 @@ public class JwtTokenProvider {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String generateToken(String username, String role, String userId, String studentId, String institutionId) {
+    public String generateToken(String username, String role, String userId, String studentId, String institutionId, int version) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + jwtExpirationMs);
 
@@ -37,6 +37,7 @@ public class JwtTokenProvider {
                 .claim("userId", userId)
                 .claim("studentId", studentId)
                 .claim("institutionId", institutionId)
+                .claim("sessionVersion",version)
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(getSigningKey())
@@ -62,6 +63,8 @@ public class JwtTokenProvider {
     public String getInstitutionIdFromToken(String token) {
         return getClaims(token).get("institutionId", String.class);
     }
+
+    public int getVersion(String token) {Integer v=getClaims(token).get("sessionVersion",Integer.class);return v==null?0:v;}
 
     public Claims getClaims(String token) {
         return Jwts.parser()

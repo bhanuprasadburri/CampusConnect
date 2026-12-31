@@ -10,9 +10,6 @@ import { Profile } from './pages/Profile';
 import { Attendance } from './pages/Attendance';
 import { Timetable } from './pages/Timetable';
 import { Academics } from './pages/Academics';
-import { Examinations } from './pages/Examinations';
-import { ExamSeating } from './pages/ExamSeating';
-import { Revaluation } from './pages/Revaluation';
 import { Assignments } from './pages/Assignments';
 import { Courses } from './pages/Courses';
 import { SubjectMaterials } from './pages/SubjectMaterials';
@@ -33,6 +30,9 @@ import { StaffPortal, staffRoles } from './pages/StaffPortal';
 import { PublicHome } from './pages/PublicHome';
 import { SettingsPage } from './pages/SettingsPage';
 import { QrAttendance } from './pages/QrAttendance';
+import { CampusWorkspace } from './pages/CampusWorkspace';
+import { PublicAdmissions, PublicDocumentVerification } from './pages/PublicAdmissions';
+import { campusRoles } from './pages/campusNavigation';
 
 export const App: React.FC = () => {
   return (
@@ -41,6 +41,9 @@ export const App: React.FC = () => {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/welcome" element={<PublicHome />} />
+          <Route path="/admissions" element={<PublicAdmissions />} />
+          <Route path="/verify-document/:code/:verification" element={<PublicDocumentVerification />} />
+          <Route element={<ProtectedRoute allowedRoles={campusRoles} />}><Route element={<Layout />}><Route path="/campus/:module" element={<CampusWorkspace />} /><Route path="/account-settings" element={<SettingsPage />} /></Route></Route>
 
           <Route element={<ProtectedRoute allowedRoles={['ROLE_STUDENT']} />}>
             <Route element={<Layout />}>
@@ -52,9 +55,9 @@ export const App: React.FC = () => {
               <Route path="/attendance/scan" element={<QrAttendance />} />
               <Route path="/timetable" element={<Timetable />} />
               <Route path="/academics" element={<Academics />} />
-              <Route path="/examinations" element={<Examinations />} />
-              <Route path="/examinations/revaluation" element={<Revaluation />} />
-              <Route path="/examinations/seating" element={<ExamSeating />} />
+              <Route path="/examinations" element={<Navigate to="/campus/exam-office" replace />} />
+              <Route path="/examinations/revaluation" element={<Navigate to="/campus/exam-office" replace />} />
+              <Route path="/examinations/seating" element={<Navigate to="/campus/exam-office" replace />} />
               <Route path="/assignments" element={<Assignments />} />
               <Route path="/courses" element={<Courses />} />
               <Route path="/resources/:resourceType" element={<ResourceLibrary />} />
@@ -91,6 +94,7 @@ export const App: React.FC = () => {
 
           <Route element={<ProtectedRoute allowedRoles={['ROLE_PARENT']} />}>
             <Route element={<Layout />}>
+              <Route path="/parent/exams" element={<Navigate to="/campus/exam-office" replace />} />
               <Route path="/parent/*" element={<ParentPortal />} />
             </Route>
           </Route>

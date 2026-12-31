@@ -11,7 +11,7 @@ interface AuthContextType {
   isLoading: boolean;
   toastMessage: string | null;
   showToast: (msg: string) => void;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string, otp?:string) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
 }
@@ -64,8 +64,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     initAuth();
   }, [token, user?.role]);
 
-  const login = async (username: string, password: string) => {
-    const res = await apiClient.login({ username, password });
+  const login = async (username: string, password: string, otp?:string) => {
+    const res = await apiClient.login({ username, password, otp });
     localStorage.setItem('token', res.token);
     const userInfo: User = {
       id: res.userId,
@@ -88,6 +88,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const logout = () => {
+    if (localStorage.getItem("token")) void apiClient.logout().catch(()=>{});
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setToken(null);

@@ -36,7 +36,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 var account = users.findByUsername(username).orElse(null);
                 if (account == null || !"ACTIVE".equals(account.getStatus()) || !account.getRole().name().equals(role)
-                    || !account.getId().equals(tokenProvider.getUserIdFromToken(jwt)) || !account.getInstitutionId().equals(tokenProvider.getInstitutionIdFromToken(jwt))) {
+                    || !account.getId().equals(tokenProvider.getUserIdFromToken(jwt)) || !account.getInstitutionId().equals(tokenProvider.getInstitutionIdFromToken(jwt))
+                    || (account.getSessionVersion()==null?0:account.getSessionVersion())!=tokenProvider.getVersion(jwt)) {
                     logger.warn("Rejecting token with missing username or role claim");
                 } else {
                     SimpleGrantedAuthority authority = new SimpleGrantedAuthority(role);

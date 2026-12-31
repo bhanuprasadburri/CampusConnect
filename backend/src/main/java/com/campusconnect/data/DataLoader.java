@@ -466,7 +466,7 @@ public class DataLoader implements CommandLineRunner {
         String dept = "Computer Science & Engineering";
         String subjectId = subjectRepository.findByInstitutionIdAndDepartmentAndSemester(institution.getId(), dept, 5)
                 .stream().filter(s -> "CS501".equals(s.getCode())).map(Subject::getId).findFirst().orElse(null);
-        for (Role role : List.of(Role.ROLE_ADMIN, Role.ROLE_FACULTY, Role.ROLE_COORDINATOR, Role.ROLE_HOD, Role.ROLE_PRINCIPAL, Role.ROLE_MANAGEMENT, Role.ROLE_PLACEMENT, Role.ROLE_EXAMINATION)) {
+        for (Role role : List.of(Role.ROLE_ADMIN, Role.ROLE_FACULTY, Role.ROLE_COORDINATOR, Role.ROLE_HOD, Role.ROLE_PRINCIPAL, Role.ROLE_MANAGEMENT, Role.ROLE_PLACEMENT, Role.ROLE_EXAMINATION, Role.ROLE_ADMISSIONS, Role.ROLE_LIBRARIAN, Role.ROLE_WARDEN, Role.ROLE_TRANSPORT, Role.ROLE_INSTRUCTOR, Role.ROLE_ALUMNI, Role.ROLE_RECRUITER, Role.ROLE_SYSTEM_ADMIN)) {
             String username = role.name().substring(5).toLowerCase(java.util.Locale.ROOT);
             if (!userRepository.existsByUsername(username)) {
                 userRepository.save(User.builder().institutionId(institution.getId()).username(username)

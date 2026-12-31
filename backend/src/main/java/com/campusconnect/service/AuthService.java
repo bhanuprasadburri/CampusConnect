@@ -25,15 +25,32 @@ public class AuthService {
     private final InstitutionRepository institutionRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final MfaService mfa;
 
-    @Transactional(readOnly = true)
+    private User verifyPassword(AuthRequest request) {
+        // A single lock protects failure counters and TOTP replay prevention under concurrent logins.
+        User user=userRepository.lockForLogin(request.getUsername()).orElseThrow(()->new UnauthorizedException("Invalid username or password"));
+        if(!"ACTIVE".equals(user.getStatus()) || user.getLockedUntil()!=null&&user.getLockedUntil().isAfter(java.time.LocalDateTime.now()))throw new UnauthorizedException("Account unavailable or temporarily locked");
+        if(!passwordEncoder.matches(request.getPassword(),user.getPasswordHash())){failed(user);throw new UnauthorizedException("Invalid username or password");}
+        return user;
+    }
+    private void failed(User user) {
+        int attempts=(user.getFailedLoginCount()==null?0:user.getFailedLoginCount())+1;
+        if(attempts>=5){user.setLockedUntil(java.time.LocalDateTime.now().plusMinutes(15));attempts=0;}
+        user.setFailedLoginCount(attempts);
+        userRepository.save(user);
+    }
+    private void resetFailures(User user){user.setFailedLoginCount(0);user.setLockedUntil(null);userRepository.save(user);}
+    @Transactional(noRollbackFor=UnauthorizedException.class)
     public AuthResponse login(AuthRequest request) {
-        User user = userRepository.findByUsernameOrEmail(request.getUsername(), request.getUsername())
-                .orElseThrow(() -> new UnauthorizedException("Invalid username or password"));
-
-        if (!"ACTIVE".equals(user.getStatus()) || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            throw new UnauthorizedException("Invalid username or password");
-        }
+        User user=verifyPassword(request);
+        if(user.getMfaSecretEncrypted()!=null) {
+            if(request.getOtp()==null||request.getOtp().isBlank())throw new UnauthorizedException("Authenticator code required");
+            long step=mfa.verify(user.getMfaSecretEncrypted(),request.getOtp(),user.getLastTotpStep());
+            if(step<0){failed(user);throw new UnauthorizedException("Invalid or already used authenticator code");}
+            user.setLastTotpStep(step);
+        } else if(mfa.required(user.getRole()))throw new UnauthorizedException("Authenticator enrollment required");
+        resetFailures(user);
 
         StudentProfile student = studentProfileRepository.findByUser(user).orElse(null);
         if (user.getRole() == Role.ROLE_PARENT) {
@@ -64,7 +81,8 @@ public class AuthService {
                 user.getRole().name(),
                 user.getId(),
                 studentId,
-                user.getInstitutionId()
+                user.getInstitutionId(),
+                user.getSessionVersion()==null?0:user.getSessionVersion()
         );
 
         return AuthResponse.builder()
@@ -79,6 +97,31 @@ public class AuthService {
                 .institutionName(institutionName)
                 .fullName(fullName)
                 .build();
+    }
+
+    @Transactional(noRollbackFor=UnauthorizedException.class)
+    public java.util.Map<String,String> setupMfa(AuthRequest request){
+        User user=verifyPassword(request);
+        if(user.getMfaSecretEncrypted()!=null)throw new com.campusconnect.exception.BadRequestException("Authenticator already configured; contact your college security office for recovery");
+        String secret=mfa.newSecret();
+        user.setPendingMfaSecretEncrypted(mfa.encrypt(secret));user.setPendingMfaExpiresAt(java.time.LocalDateTime.now().plusMinutes(10));userRepository.save(user);
+        String label=java.net.URLEncoder.encode("CampusConnect:"+user.getUsername(),java.nio.charset.StandardCharsets.UTF_8);
+        return java.util.Map.of("secret",secret,"uri","otpauth://totp/"+label+"?secret="+secret+"&issuer=CampusConnect&digits=6&period=30");
+    }
+    @Transactional(noRollbackFor=UnauthorizedException.class)
+    public void confirmMfa(AuthRequest request){
+        User user=verifyPassword(request);
+        if(user.getMfaSecretEncrypted()!=null||user.getPendingMfaSecretEncrypted()==null||user.getPendingMfaExpiresAt()==null||!user.getPendingMfaExpiresAt().isAfter(java.time.LocalDateTime.now()))throw new com.campusconnect.exception.BadRequestException("Start enrollment again");
+        long step=mfa.verify(user.getPendingMfaSecretEncrypted(),request.getOtp(),null);
+        if(step<0){failed(user);throw new UnauthorizedException("Invalid authenticator code");}
+        user.setMfaSecretEncrypted(user.getPendingMfaSecretEncrypted());user.setPendingMfaSecretEncrypted(null);user.setPendingMfaExpiresAt(null);user.setLastTotpStep(step);
+        // Reject earlier tokens after enabling MFA.
+        user.setSessionVersion((user.getSessionVersion()==null?0:user.getSessionVersion())+1);resetFailures(user);
+    }
+    @Transactional
+    public void revokeSessions(String username){
+        User user=userRepository.lockForLogin(username).orElseThrow(()->new UnauthorizedException("User not found"));
+        user.setSessionVersion((user.getSessionVersion()==null?0:user.getSessionVersion())+1);userRepository.save(user);
     }
 
     @Transactional(readOnly = true)

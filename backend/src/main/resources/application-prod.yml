@@ -16,6 +16,9 @@ spring:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
 
 app:
+  auth:
+    require-mfa: true
+    mfa-encryption-key: ${APP_MFA_ENCRYPTION_KEY}
   jwt:
     secret: ${APP_JWT_SECRET}
 springdoc:

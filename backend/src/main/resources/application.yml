@@ -30,6 +30,9 @@ spring:
       path: /h2-console
 
 app:
+  auth:
+    require-mfa: ${APP_REQUIRE_MFA:false}
+    mfa-encryption-key: "${APP_MFA_ENCRYPTION_KEY:}"
   demo:
     student-password: "${DEMO_STUDENT_PASSWORD:}"
     parent-password: "${DEMO_PARENT_PASSWORD:}"

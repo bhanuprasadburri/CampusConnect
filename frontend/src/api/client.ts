@@ -55,11 +55,23 @@ api.interceptors.response.use(
 );
 
 export const apiClient = {
+  campusOverview: async (module:string) => (await api.get('/campus/'+module)).data.data,
+  campusAction: async (module:string,action:string,data:Record<string,unknown>) => (await api.post('/campus/'+module+'/'+action,data)).data.data,
+  publicIntakes: async (code:string) => (await api.get('/public/admissions/'+encodeURIComponent(code))).data.data,
+  publicApply: async (code:string,data:Record<string,unknown>) => (await api.post('/public/admissions/'+encodeURIComponent(code)+'/apply',data)).data.data,
+  publicTrack: async (code:string,data:Record<string,unknown>) => (await api.post('/public/admissions/'+encodeURIComponent(code)+'/track',data)).data.data,
+  verifyDocument: async (code:string,verification:string) => (await api.get('/public/documents/'+encodeURIComponent(code)+'/'+encodeURIComponent(verification))).data.data,
+  startAssessment: async (id:string) => (await api.post('/learning/assessment/'+id+'/start',{})).data.data,
+  attemptAction: async (id:string,action:string,data:Record<string,unknown>={}) => (await api.post('/learning/attempt/'+id+'/'+action,data)).data.data,
+
   // 1. Authentication
-  login: async (credentials: { username: string; password: string }): Promise<AuthResponse> => {
+  login: async (credentials: { username: string; password: string; otp?: string }): Promise<AuthResponse> => {
     const res = await api.post<ApiResponse<AuthResponse>>('/auth/login', credentials);
     return res.data.data;
   },
+  setupMfa: async (data:{username:string;password:string}) => (await api.post('/auth/mfa/setup',data)).data.data,
+  confirmMfa: async (data:{username:string;password:string;otp:string}) => (await api.post('/auth/mfa/confirm',data)).data,
+  logout: async () => (await api.post('/auth/logout',{}, {headers:{Authorization:'Bearer '+localStorage.getItem('token')}})).data,
   getCurrentProfile: async (): Promise<StudentProfile> => {
     const res = await api.get<ApiResponse<StudentProfile>>('/auth/me');
     return res.data.data;

@@ -1,6 +1,6 @@
 # CampusConnect — College Digital Ecosystem
 
-CampusConnect is a single-college, role-based application built with React, TypeScript, Spring Boot, Spring Security and JPA. This branch integrates a substantial campus-core release. It is **not** a complete implementation of all four releases in the merged v3 documentation and must not be deployed with real student, financial or examination data until the remaining security and operations requirements are met.
+CampusConnect is a single-college, role-based application built with React, TypeScript, Spring Boot, Spring Security and JPA. This branch extends the integrated campus-core release to all 18 authenticated roles and adds 20 database-backed campus workspaces. It is **not** a complete implementation of all four releases in the merged v3 documentation and must not be deployed with real student, financial or examination data until the remaining security and operations requirements are met.
 
 ## Quick start (local development)
 
@@ -48,6 +48,14 @@ These accounts work **only with the development seed**. On first run, the backen
 | Management | management | Staff |
 | Placement officer | placement | Staff |
 | Examination officer | examination | Staff |
+| Admissions officer | admissions | Staff |
+| Librarian | librarian | Staff |
+| Hostel warden | warden | Staff |
+| Transport coordinator | transport | Staff |
+| LMS instructor | instructor | Staff |
+| Alumni | alumni | Staff |
+| Recruiter | recruiter | Staff |
+| System administrator | system_admin | Staff |
 
 The demo faculty has CSE-B, semester 5, CS501 scope. The demo coordinator sees that section only; the HOD sees CSE; administrators can create a second exam officer for independent verification.
 
@@ -66,6 +74,10 @@ The demo faculty has CSE-B, semester 5, CS501 scope. The demo coordinator sees t
 - Student/parent fee checkout uses a configurable Razorpay hosted Payment Link and signature-verified paid webhook, not client-side simulated payment. The callback does not directly update status. Repeated webhooks are idempotent per verified order; payment link creation uses the fee ID reference. Receipt identifiers are unique, not yet sequential official tax/accounting receipts.
 - Coding practice calls a configured isolated Judge0 host; arbitrary student code is never executed on the main web server.
 
+- Admissions, library, hostel, transport, events, confidential grievance, alumni, recruiter, learning and assessments, examination scheduling and revaluation, digital documents, finance, leave, master data and import, coding challenges, project milestones, accreditation, academic insights, payroll and system administration have integrated workspace screens with corresponding backend APIs.
+- Password failure lockout, JWT session revocation, encrypted TOTP enrollment and replay protection; mandatory privileged MFA in the production profile.
+- Public admissions application and private tracking; public document record verification.
+
 ## Provider configuration (optional in dev)
 
 Configure environment variables in the shell/hosting platform (see `.env.example`; Spring Boot does not automatically load a root .env).
@@ -78,6 +90,7 @@ SPRING_DATASOURCE_URL=jdbc:postgresql://host:5432/campusconnect
 SPRING_DATASOURCE_USERNAME=...
 SPRING_DATASOURCE_PASSWORD=...
 APP_JWT_SECRET=<base64 encoded random 32+ bytes>
+APP_MFA_ENCRYPTION_KEY=<separate base64 encoded random 32 bytes>
 APP_CORS_ALLOWED_ORIGINS=https://your-frontend.example
 ```
 
@@ -104,4 +117,4 @@ GitHub Actions also runs Java tests and the TypeScript/Vite build. See [implemen
 
 ## Security boundaries
 
-Use development only until production SSO/MFA, recovery, rate limiting, institutional provisioning, comprehensive auditing/permissions, versioned DB migrations, load/penetration tests, and data privacy review are implemented and accepted. Do not publish H2 or demo credentials to a public deployment. Production JWT secrets must be newly generated; do not reuse the old committed example.
+Use development only until production SSO, verified MFA onboarding/recovery, distributed rate limiting, institutional provisioning, comprehensive auditing/permissions, versioned DB migrations, load/penetration tests and data privacy review are implemented and accepted. TOTP can be enabled locally from the sign-in screen; configure a persistent encryption key for any persistent database (the default development key is process-local). Do not publish H2 or demo credentials to a public deployment. Production JWT secrets must be newly generated; do not reuse the old committed example.
