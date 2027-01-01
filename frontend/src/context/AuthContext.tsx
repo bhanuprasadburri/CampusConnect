@@ -11,7 +11,7 @@ interface AuthContextType {
   isLoading: boolean;
   toastMessage: string | null;
   showToast: (msg: string) => void;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string, otp?:string) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
 }
@@ -22,7 +22,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
   const [user, setUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('user');
-    return saved ? JSON.parse(saved) : null;
+    try { return saved ? JSON.parse(saved) : null; } catch { return null; }
   });
   const [studentProfile, setStudentProfile] = useState<StudentProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -36,7 +36,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const refreshProfile = async () => {
-    if (!token || user?.role === 'ROLE_PARENT') return;
+    if (!token || user?.role !== 'ROLE_STUDENT') return;
     try {
       const profile = await apiClient.getCurrentProfile();
       setStudentProfile(profile);
@@ -47,23 +47,25 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   useEffect(() => {
     const initAuth = async () => {
-      if (token && user?.role !== 'ROLE_PARENT') {
+      if (token && user) {
         try {
-          const profile = await apiClient.getCurrentProfile();
-          setStudentProfile(profile);
+          const session = await apiClient.getSession();
+          if (session.role !== user.role || session.id !== user.id) throw new Error('Session changed');
+          if (user.role === 'ROLE_STUDENT') setStudentProfile(await apiClient.getCurrentProfile());
+          else setStudentProfile(null);
         } catch (e) {
           console.error('Auth verification failed', e);
           logout();
         }
-      } else if (user?.role === 'ROLE_PARENT') setStudentProfile(null);
+      } else if (token) logout();
       setIsLoading(false);
     };
 
     initAuth();
   }, [token, user?.role]);
 
-  const login = async (username: string, password: string) => {
-    const res = await apiClient.login({ username, password });
+  const login = async (username: string, password: string, otp?:string) => {
+    const res = await apiClient.login({ username, password, otp });
     localStorage.setItem('token', res.token);
     const userInfo: User = {
       id: res.userId,
@@ -79,13 +81,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setToken(res.token);
     setUser(userInfo);
     showToast(`Welcome back, ${res.fullName}!`);
-    if (res.role !== 'ROLE_PARENT') {
+    if (res.role === 'ROLE_STUDENT') {
       try { setStudentProfile(await apiClient.getCurrentProfile()); }
       catch (err) { console.error('Failed to load student profile after login', err); }
     } else setStudentProfile(null);
   };
 
   const logout = () => {
+    if (localStorage.getItem("token")) void apiClient.logout().catch(()=>{});
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setToken(null);
@@ -100,7 +103,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         user,
         studentProfile,
         token,
-        isAuthenticated: !!token,
+        isAuthenticated: !!token && !!user,
         isLoading,
         toastMessage,
         showToast,

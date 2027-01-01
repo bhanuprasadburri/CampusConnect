@@ -1,0 +1,14 @@
+# Local development only. Demo records and credentials are seeded.
+services:
+  backend:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+    ports:
+      - "127.0.0.1:8088:8088"
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - backend

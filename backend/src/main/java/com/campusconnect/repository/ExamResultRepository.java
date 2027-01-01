@@ -9,6 +9,8 @@ import java.util.List;
 
 @Repository
 public interface ExamResultRepository extends JpaRepository<ExamResult, String> {
+    List<ExamResult> findByStudentInstitutionId(String institutionId);
+    boolean existsByStudentAndSubjectAndExamSession(StudentProfile student, com.campusconnect.model.Subject subject, String examSession);
     List<ExamResult> findByStudentAndIsPublishedTrueOrderBySemesterDesc(StudentProfile student);
     List<ExamResult> findByStudentAndSemesterAndIsPublishedTrue(StudentProfile student, Integer semester);
 }

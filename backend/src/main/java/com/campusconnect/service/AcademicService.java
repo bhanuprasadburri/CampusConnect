@@ -46,6 +46,7 @@ public class AcademicService {
                     case "B+" -> 8.0;
                     case "B" -> 7.0;
                     case "C" -> 6.0;
+                    case "F", "ABSENT" -> 0.0;
                     default -> 5.0;
                 };
                 weightedPoints += gradePoint * r.getCredits();
@@ -73,7 +74,7 @@ public class AcademicService {
                     .semesterName("Semester " + sem)
                     .sgpa(sgpa)
                     .totalCredits(totalCredits)
-                    .resultStatus("PASSED")
+                    .resultStatus(semResults.stream().anyMatch(r -> java.util.List.of("F", "ABSENT").contains(r.getGrade())) ? "FAILED" : "PASSED")
                     .subjects(dtos)
                     .build());
         }

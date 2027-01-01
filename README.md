@@ -1,140 +1,120 @@
-# CampusConnect — College Digital Ecosystem (Student Portal)
+# CampusConnect — College Digital Ecosystem
 
-> **Enterprise Grade, Full-Stack Multi-Tenant College Portal**
-> Built with **Java 17 / Spring Boot 3 + Spring Security (JWT) + Spring Data JPA** backend and **React 18 + TypeScript + Vite** frontend.
+CampusConnect is a single-college, role-based application built with React, TypeScript, Spring Boot, Spring Security and JPA. This branch extends the integrated campus-core release to all 18 authenticated roles and adds 20 database-backed campus workspaces. It is **not** a complete implementation of all four releases in the merged v3 documentation and must not be deployed with real student, financial or examination data until the remaining security and operations requirements are met.
 
----
+## Quick start (local development)
 
-## 🏗️ Architectural Overview
+Requirements: JDK 17+, Node.js 20+ and Maven 3.9+. H2 is automatically seeded in the `dev` profile; no external database or credentials are required. Demo data is fictional/testing data (including existing sample profiles), and resets on backend restart.
 
-CampusConnect Student Portal provides a comprehensive academic and campus life operating system for college students. Every feature in the UI is backed by secured, tenant-isolated REST APIs and transactional database records.
-
-```
-                    ┌──────────────────────────────────────────┐
-                    │      React 18 + TypeScript (Vite)        │
-                    │   Responsive SaaS UI / Design Tokens     │
-                    └────────────────────┬─────────────────────┘
-                                         │  JWT Bearer Token
-                                         ▼
-                    ┌──────────────────────────────────────────┐
-                    │      Spring Boot 3.x REST API Layer      │
-                    │ Spring Security 6 (Stateless JWT Auth)   │
-                    └────────────────────┬─────────────────────┘
-                                         │  Spring Data JPA / Hibernate
-                                         ▼
-                    ┌──────────────────────────────────────────┐
-                    │   PostgreSQL / H2 In-Memory DB           │
-                    │  Multi-tenant (institution_id) Schema    │
-                    └──────────────────────────────────────────┘
-```
-
----
-
-## 🚀 Key Modules & Pages Implemented
-
-| Module | Route | Description & Real-Time Functionality |
-| :--- | :--- | :--- |
-| **Authentication** | `/login` | Secure student login via Roll No / Email + Password. JWT token issuance and principal validation. |
-| **Dashboard** | `/` | Personalized welcome banner, 4 live KPI counters (Attendance, CGPA, Pending Tasks, Exams), semester GPA chart, today's schedule, notices, recent activity feed. |
-| **My Profile** | `/profile` | Official student records, editable contact numbers, and **official record correction request workflow** to department office. |
-| **Attendance Tracker** | `/attendance` | Real-time percentage, conducted vs. attended counts, shortage alerts (< 75%), subject breakdown, and chronological daily session logs. |
-| **Timetable** | `/timetable` | Interactive weekly lecture and lab matrix by time slot, classroom, faculty, and day filter. |
-| **Academics & Results** | `/academics` | Published semester SGPA/CGPA history, subject internal/external marksheets, credits earned, and transcript export action. |
-| **Examinations** | `/examinations` | Mid and semester examination schedule, seat allotment, and **downloadable hall tickets**. |
-| **Assignments** | `/assignments` | Course task list, due date tags, score status, and **online work submission modal** (repo/drive links + remarks). |
-| **Study Materials** | `/courses` | Enrolled subjects, faculty guide details, syllabus coverage progress, and resource repositories. |
-| **Projects & Innovation**| `/projects` | Capstone project proposals submission modal, guide assignment, team members, repository links, and milestone approvals. |
-| **Placements & Careers** | `/placements` | Active company drives, automated eligibility validation based on CGPA and branch, 1-click apply, and application stage tracker. |
-| **Fee Payments** | `/fees` | Total fee, paid amounts, dues balance, payment breakdown, and official receipt downloads. |
-| **Notices & Circulars** | `/notices` | Targeted official circulars filtered by department and academic year with priority indicators. |
-| **Campus Services** | `/services` | Service requests for Bonafide certificates, transcripts, ID card duplicate, library clearance, and tracking. |
-| **Messages & Alerts** | `/messages` | In-app notification center with unread count tracking and one-click mark-as-read. |
-| **Coding Practice** | `/coding` | Algorithmic problem library with difficulty badges and online judge integration state. |
-
----
-
-## 🔑 Demo Credentials
-
-| Role | Username / Identifier | Password | Access Rights |
-| :--- | :--- | :--- | :--- |
-| **Student** | `22CS001` or `student@college.edu` | `Password@123` | Full access to authenticated student records (`ROLE_STUDENT`) |
-
----
-
-## 🛠️ Getting Started on Windows / VS Code
-
-### Prerequisites
-- **Java Development Kit (JDK)**: Java 17 or higher
-- **Node.js**: v18.0.0 or higher (with `npm`)
-- **Maven**: bundled project Maven 3.9.16 (no system-wide install required)
-
----
-
-### Step 1: Run the Spring Boot Backend
+Terminal 1:
 
 ```powershell
-# Navigate to backend directory
 cd backend
-
-# Run the backend with the project-bundled Maven (uses H2 in-memory DB + seed data)
-cd backend
-.\mvnw.cmd clean spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
-* Backend will start on: `http://localhost:8080`
-* **Swagger / OpenAPI 3 UI**: `http://localhost:8080/swagger-ui.html`
-* **OpenAPI Docs**: `http://localhost:8080/v3/api-docs`
-* **H2 Database Console**: `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:mem:campusconnect_db`, User: `sa`, Password: empty)
+Linux/macOS:
+```sh
+cd backend
+mvn spring-boot:run
+```
 
----
+The backend listens on **http://localhost:8088**. Development API documentation is at http://localhost:8088/swagger-ui.html.
 
-### Step 2: Run the React TypeScript Frontend
+Terminal 2:
 
-```powershell
-# In a new terminal, navigate to frontend directory
+```sh
 cd frontend
-
-# Install dependencies
-npm install
-
-# Start Vite development server
+npm ci
 npm run dev
 ```
 
-* Frontend will start on: `http://localhost:5173`
-* Open `http://localhost:5173` in your browser and sign in with `22CS001` / `Password@123`.
+Open **http://localhost:5173/welcome** (public landing page), or **http://localhost:5173/login**. Vite proxies /api to port 8088. For a separately hosted frontend, set `VITE_API_BASE_URL` to the backend HTTPS URL including `/api/v1` at build time. Set the backend CORS origins to the exact frontend origins.
 
----
+## Local demo users
 
-## 🗄️ PostgreSQL / Production Setup
+These accounts work **only with the development seed**. On first run, the backend generates and prints separate random demo passwords for students, parents and staff in the local development console. To choose your own local test passwords, set `DEMO_STUDENT_PASSWORD`, `DEMO_PARENT_PASSWORD` and `DEMO_STAFF_PASSWORD` before starting the backend. Never use these demo accounts or log-generated passwords beyond your own local environment.
 
-To run against a PostgreSQL or Supabase instance:
-1. Set the following environment variables or edit `application-prod.yml`:
-   ```bash
-   export SPRING_PROFILES_ACTIVE=prod
-   export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/campusconnect
-   export SPRING_DATASOURCE_USERNAME=postgres
-   export SPRING_DATASOURCE_PASSWORD=your_password
-   ```
-2. Execute the DDL migration script located at:
-   `backend/src/main/resources/schema-postgres.sql`
+| Role | Username | Password category |
+|---|---|---|
+| Student | 22CS001 | Student |
+| Second student | 24CS042 | Student |
+| Parent | parent@college.edu | Parent |
+| College administrator | admin | Staff |
+| Faculty | faculty | Staff |
+| Class coordinator | coordinator | Staff |
+| Head of department | hod | Staff |
+| Principal | principal | Staff |
+| Management | management | Staff |
+| Placement officer | placement | Staff |
+| Examination officer | examination | Staff |
+| Admissions officer | admissions | Staff |
+| Librarian | librarian | Staff |
+| Hostel warden | warden | Staff |
+| Transport coordinator | transport | Staff |
+| LMS instructor | instructor | Staff |
+| Alumni | alumni | Staff |
+| Recruiter | recruiter | Staff |
+| System administrator | system_admin | Staff |
 
----
+The demo faculty has CSE-B, semester 5, CS501 scope. The demo coordinator sees that section only; the HOD sees CSE; administrators can create a second exam officer for independent verification.
 
-## 🧪 Automated Testing
+## Integrated workflows
 
-### Backend Unit & Security Tests
-To execute backend integration tests proving that endpoints reject unauthenticated requests and validate student principals:
-```powershell
-cd backend
-mvn test
+- Single login, role routing, verified JWT sessions, database identity/status verification, and role/department/class checks.
+- Student and linked guardian portals with live academic records, attendance, timetable, assignments, fee ledger, notices, placement and requests.
+- Staff dashboards with scoped records, search, responsive layouts, and real API actions.
+- Faculty attendance updates, 24-hour edit guard, rotating 30-second QR tokens with duplicate protection, student camera/image scan, and immediate student/guardian visibility. QR tokens are local-instance signed; a code can still be shared and is not proof of physical presence.
+- HOD/admin timetable scheduling with overlapping room, faculty and same-class conflict checks (single backend instance).
+- Principal/admin/HOD publishing of notices and in-app student notifications.
+- Faculty assignment grading; placement officer drive creation and allowed application-stage transitions; department/admin service-request review; verified parent requests.
+- Admin staff/parent account provisioning and guardian-link verification; authenticated audit trail for staff changes.
+- Project proposal → assigned guide approval → coordinator → HOD → work → final submission → final HOD approval. Reviews are audited and visible to students.
+- Exam-office marks draft and independent verification/publication. Default demo marks scale is 30 internal + 70 external and a simple illustrative grading policy; replace with official university rules before use.
+- Student/parent fee checkout uses a configurable Razorpay hosted Payment Link and signature-verified paid webhook, not client-side simulated payment. The callback does not directly update status. Repeated webhooks are idempotent per verified order; payment link creation uses the fee ID reference. Receipt identifiers are unique, not yet sequential official tax/accounting receipts.
+- Coding practice calls a configured isolated Judge0 host; arbitrary student code is never executed on the main web server.
+
+- Admissions, library, hostel, transport, events, confidential grievance, alumni, recruiter, learning and assessments, examination scheduling and revaluation, digital documents, finance, leave, master data and import, coding challenges, project milestones, accreditation, academic insights, payroll and system administration have integrated workspace screens with corresponding backend APIs.
+- Password failure lockout, JWT session revocation, encrypted TOTP enrollment and replay protection; mandatory privileged MFA in the production profile.
+- Public admissions application and private tracking; public document record verification.
+
+## Provider configuration (optional in dev)
+
+Configure environment variables in the shell/hosting platform (see `.env.example`; Spring Boot does not automatically load a root .env).
+
+### Database
+
+```
+SPRING_PROFILES_ACTIVE=prod
+SPRING_DATASOURCE_URL=jdbc:postgresql://host:5432/campusconnect
+SPRING_DATASOURCE_USERNAME=...
+SPRING_DATASOURCE_PASSWORD=...
+APP_JWT_SECRET=<base64 encoded random 32+ bytes>
+APP_MFA_ENCRYPTION_KEY=<separate base64 encoded random 32 bytes>
+APP_CORS_ALLOWED_ORIGINS=https://your-frontend.example
 ```
 
----
+Production profile uses PostgreSQL, disables H2 console and Swagger and does not seed demo accounts. Hibernate `ddl-auto:update` is retained for development compatibility; **create reviewed versioned migrations, backups and a provisioning process before connecting production records.** The older schema-postgres.sql is a legacy starter schema, not a complete migration for this branch. PostgreSQL profile configuration is provided but PostgreSQL itself has not been integration-tested here.
 
-## 🔒 Security & Privacy Features
+### Payments (Razorpay)
 
-- **Strict Identity Isolation (Anti-IDOR)**: The student ID is never accepted blindly from client request parameters. It is derived securely on the backend from the cryptographically verified JWT token principal.
-- **Tenant Isolation**: Every database entity includes `institution_id` to ensure isolation across multiple campuses.
-- **Role Enforcement**: Route-level and API-level protection via Spring Security `@EnableMethodSecurity` and `hasRole('STUDENT')`.
-- **Stateless Session**: Scalable stateless architecture using HMAC-SHA256 signed JWT tokens.
+Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` on the backend only. Start with Razorpay test credentials. Configure HTTPS webhook `POST /api/v1/payments/webhook` for `payment_link.paid`. Use the same webhook secret on both ends. See [Payment Links API](https://razorpay.com/docs/api/payments/payment-links/) and [webhook validation](https://razorpay.com/docs/webhooks/validate-test/). Leave variables blank to disable online payments safely.
+
+The adapter validates raw webhook HMAC, currency, exact amount, reference and stored payment-link ID, then writes the fee ledger and audit event transactionally. Live payment links, cancellation/reissue, reconciliation, refunds and official accounting receipts need test-account acceptance and finance approval. Do not enable live keys yet.
+
+### Coding (Judge0)
+
+Set `JUDGE0_BASE_URL` to your isolated Judge0 CE API base, and `JUDGE0_AUTH_TOKEN` if required. The adapter uses synchronous submissions (`wait=true`), standard CE language IDs, a bounded queue and requested CPU/memory/network limits. Confirm these settings on the actual Judge0 host; the provider must enforce container isolation. No live Judge0 instance is bundled.
+
+## Tests and builds
+
+```sh
+cd backend && mvn test
+cd ../frontend && npm ci && npm run build
+```
+
+GitHub Actions also runs Java tests and the TypeScript/Vite build. See [implementation status](IMPLEMENTATION_SUMMARY.md) for remaining requirements and known limitations.
+
+## Security boundaries
+
+Use development only until production SSO, verified MFA onboarding/recovery, distributed rate limiting, institutional provisioning, comprehensive auditing/permissions, versioned DB migrations, load/penetration tests and data privacy review are implemented and accepted. TOTP can be enabled locally from the sign-in screen; configure a persistent encryption key for any persistent database (the default development key is process-local). Do not publish H2 or demo credentials to a public deployment. Production JWT secrets must be newly generated; do not reuse the old committed example.

@@ -17,6 +17,8 @@ public class ProjectDto {
     private String domain;
     private String description;
     private String guideName;
+    private String guideUserId;
+    private String reviewRemarks;
     private String teamMembers;
     private String githubUrl;
     private String demoUrl;

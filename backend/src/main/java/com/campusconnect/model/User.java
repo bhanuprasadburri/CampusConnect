@@ -33,6 +33,18 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
+    private String department;
+    private String section;
+    private Integer semester;
+    private String assignedSubjectId;
+    private Integer sessionVersion;
+    private Integer failedLoginCount;
+    private LocalDateTime lockedUntil;
+    @Column(length=512) private String mfaSecretEncrypted;
+    @Column(length=512) private String pendingMfaSecretEncrypted;
+    private LocalDateTime pendingMfaExpiresAt;
+    private Long lastTotpStep;
+
     @Builder.Default
     private String status = "ACTIVE";
 

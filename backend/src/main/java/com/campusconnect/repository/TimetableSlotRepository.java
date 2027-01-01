@@ -8,6 +8,7 @@ import java.util.List;
 
 @Repository
 public interface TimetableSlotRepository extends JpaRepository<TimetableSlot, String> {
+    List<TimetableSlot> findByInstitutionId(String institutionId);
     List<TimetableSlot> findByInstitutionIdAndDepartmentAndSemesterAndSectionOrderByDayOfWeekAscStartTimeAsc(
             String institutionId, String department, Integer semester, String section);
     List<TimetableSlot> findByDepartmentAndSemesterAndSection(

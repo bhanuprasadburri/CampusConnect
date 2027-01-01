@@ -35,4 +35,5 @@ public class PlacementApplication {
     private String status = "APPLIED"; // APPLIED, SHORTLISTED, INTERVIEW_SCHEDULED, OFFERED, REJECTED
 
     private String remarks;
+    private Boolean recruiterShareConsent;
 }

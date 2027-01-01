@@ -124,6 +124,11 @@ public class StudentPortalController {
     }
 
     // 6. Projects & Innovation
+    @GetMapping("/project-guides")
+    public ApiResponse<java.util.List<java.util.Map<String,String>>> guides(@AuthenticationPrincipal String username) {
+        return ApiResponse.ok(projectService.guides(authService.getAuthenticatedStudent(username)));
+    }
+
     @GetMapping("/projects")
     @Operation(summary = "Get student's project proposals and innovations")
     public ResponseEntity<ApiResponse<List<ProjectDto>>> getProjects(@AuthenticationPrincipal String username) {

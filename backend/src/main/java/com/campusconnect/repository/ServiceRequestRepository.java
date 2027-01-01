@@ -9,5 +9,6 @@ import java.util.List;
 
 @Repository
 public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, String> {
+    List<ServiceRequest> findByStudentInstitutionIdOrderByCreatedAtDesc(String institutionId);
     List<ServiceRequest> findByStudentOrderByCreatedAtDesc(StudentProfile student);
 }

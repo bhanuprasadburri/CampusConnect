@@ -11,6 +11,7 @@ import java.util.List;
 
 @Repository
 public interface AttendanceRecordRepository extends JpaRepository<AttendanceRecord, String> {
+    java.util.Optional<AttendanceRecord> findByStudentAndSubjectAndSessionDateAndPeriodNumber(StudentProfile student, Subject subject, LocalDate date, Integer period);
     List<AttendanceRecord> findByStudentOrderBySessionDateDescPeriodNumberAsc(StudentProfile student);
     List<AttendanceRecord> findByStudentAndSubject(StudentProfile student, Subject subject);
     List<AttendanceRecord> findByStudentAndSessionDateBetween(StudentProfile student, LocalDate startDate, LocalDate endDate);

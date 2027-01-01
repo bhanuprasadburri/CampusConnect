@@ -67,6 +67,8 @@ public class PlacementService {
         PlacementDrive drive = placementDriveRepository.findById(driveId)
                 .orElseThrow(() -> new ResourceNotFoundException("Placement drive not found with ID: " + driveId));
 
+        if (!drive.getInstitutionId().equals(student.getInstitutionId())) throw new ResourceNotFoundException("Placement drive not found");
+        if (!"OPEN".equals(drive.getStatus()) || drive.getDeadline().isBefore(java.time.LocalDate.now())) throw new BadRequestException("This drive is closed");
         if (placementApplicationRepository.existsByDriveAndStudent(drive, student)) {
             throw new BadRequestException("You have already applied for this placement drive");
         }

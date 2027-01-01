@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu, Search, Bell, Calendar as CalendarIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { staffNav, staffRoles } from '../pages/StaffPortal';
+import {campusNav,specialRoles,homeForRole} from '../pages/campusNavigation';
 
 interface TopbarProps {
   onToggleMenu: () => void;
@@ -12,9 +14,11 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleMenu }) => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const isParent = user?.role === 'ROLE_PARENT';
+  const isStaff = staffRoles.includes(user?.role || '');
+  const isSpecial=specialRoles.includes(user?.role||'');
 
   const initials = studentProfile
-    ? `${studentProfile.firstName[0]}${studentProfile.lastName[0]}`
+    ? `${studentProfile.firstName[0]}${(studentProfile.lastName[0]||'')}`
     : user?.fullName?.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
       || user?.username?.slice(0, 2).toUpperCase() || 'BP';
 
@@ -29,6 +33,10 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleMenu }) => {
     if (e.key === 'Enter') {
       const q = searchQuery.toLowerCase().trim();
       if (!q) return;
+      const found=campusNav(user?.role).find(item=>item.label.toLowerCase().includes(q));
+      if(found){navigate(found.to);return;}
+      if(isSpecial){navigate(homeForRole(user?.role));return;}
+      if (isStaff) { navigate(staffNav(user?.role).find(item => item.label.toLowerCase().includes(q))?.to || '/staff'); return; }
       if (isParent) {
         if (q.includes('ward') || q.includes('student') || q.includes('profile')) navigate('/parent/ward');
         else if (q.includes('attend')) navigate('/parent/attendance');
@@ -67,7 +75,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleMenu }) => {
       <div className="search">
         <Search size={16} />
         <input
-          placeholder="Search courses, exams, assignments, notices, fees..."
+          placeholder={isStaff ? "Search your workspace…" : "Search courses, exams, assignments, notices, fees…"}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onKeyDown={handleSearch}
@@ -77,7 +85,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleMenu }) => {
       <div className="topbar-actions">
         <button
           className="btn"
-          onClick={() => navigate(isParent ? '/parent/notifications' : '/notices')}
+          onClick={() => navigate(isSpecial ? homeForRole(user?.role) : isStaff ? '/staff/notices' : isParent ? '/parent/notifications' : '/notices')}
           title="Notices & Notifications"
         >
           <Bell size={15} />
@@ -90,7 +98,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onToggleMenu }) => {
 
         <button
           className="avatar-btn"
-          onClick={() => navigate(isParent ? '/parent/settings' : '/profile')}
+          onClick={() => navigate(isSpecial ? '/account-settings' : isStaff ? '/staff-settings' : isParent ? '/parent/settings' : '/settings')}
           title={isParent ? 'Parent Settings' : 'My Profile'}
         >
           {studentProfile?.profilePhotoUrl ? (

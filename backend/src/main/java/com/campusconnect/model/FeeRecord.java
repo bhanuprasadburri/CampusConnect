@@ -39,6 +39,10 @@ public class FeeRecord {
     @Column(name = "receipt_no")
     private String receiptNo;
 
+    @Column(unique = true) private String providerLinkId;
+    @Column(length = 600) private String providerCheckoutUrl;
+    @Column(unique = true) private String providerOrderId;
+
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 }

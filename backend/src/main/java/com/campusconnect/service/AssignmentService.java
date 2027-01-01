@@ -62,6 +62,12 @@ public class AssignmentService {
         Assignment assignment = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Assignment not found with ID: " + assignmentId));
 
+        Subject subject = assignment.getSubject();
+        if (!subject.getInstitutionId().equals(student.getInstitutionId()) || !subject.getDepartment().equals(student.getDepartment()) || !subject.getSemester().equals(student.getCurrentSemester()))
+            throw new ResourceNotFoundException("Assignment not found");
+        if (assignment.getDueDate().isBefore(LocalDateTime.now())) throw new com.campusconnect.exception.BadRequestException("Assignment deadline has passed");
+        if (assignmentSubmissionRepository.findByAssignmentAndStudent(assignment, student).map(s -> "GRADED".equals(s.getStatus())).orElse(false))
+            throw new com.campusconnect.exception.BadRequestException("Graded submissions cannot be changed");
         AssignmentSubmission submission = assignmentSubmissionRepository.findByAssignmentAndStudent(assignment, student)
                 .orElse(AssignmentSubmission.builder()
                         .assignment(assignment)

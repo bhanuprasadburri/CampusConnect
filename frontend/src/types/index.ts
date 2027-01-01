@@ -157,10 +157,12 @@ export interface Project {
   domain: string;
   description: string;
   guideName?: string;
+  guideUserId?: string;
+  reviewRemarks?: string;
   teamMembers?: string;
   githubUrl?: string;
   demoUrl?: string;
-  status: 'PROPOSED' | 'FACULTY_REVIEW' | 'IN_PROGRESS' | 'SUBMITTED' | 'APPROVED';
+  status: 'PROPOSED' | 'FACULTY_REVIEW' | 'HOD_REVIEW' | 'IN_PROGRESS' | 'SUBMITTED' | 'APPROVED';
   createdAt: string;
 }
 

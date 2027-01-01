@@ -11,6 +11,7 @@ import java.util.Optional;
 
 @Repository
 public interface PlacementApplicationRepository extends JpaRepository<PlacementApplication, String> {
+    List<PlacementApplication> findByDriveInstitutionId(String institutionId);
     List<PlacementApplication> findByStudentOrderByAppliedAtDesc(StudentProfile student);
     Optional<PlacementApplication> findByDriveAndStudent(PlacementDrive drive, StudentProfile student);
     boolean existsByDriveAndStudent(PlacementDrive drive, StudentProfile student);

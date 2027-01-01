@@ -60,6 +60,7 @@ export const Dashboard: React.FC = () => {
       .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime));
   }, [data, now]);
 
+  if (!loading && !data) return <div className="cc-panel"><h2>Dashboard unavailable</h2><p>Could not load your academic records.</p><button className="cc-primary" onClick={()=>window.location.reload()}>Retry</button></div>;
   if (loading || !data) {
     return (
       <div className="empty-state">
@@ -74,6 +75,7 @@ export const Dashboard: React.FC = () => {
     );
   }
 
+  if (!data) return null;
   const { profile } = data;
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
@@ -82,7 +84,7 @@ export const Dashboard: React.FC = () => {
       {/* Hero Welcome Banner */}
       <div className="hero">
         <div className="hero-copy">
-          <div className="eyebrow">Student Workspace · Academic Year 2025–26</div>
+          <div className="eyebrow">Student Workspace</div>
           <h1>
             Good Day,<br />
             {profile.fullName}

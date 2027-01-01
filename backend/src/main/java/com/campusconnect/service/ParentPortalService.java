@@ -53,6 +53,14 @@ public class ParentPortalService {
                 .build();
     }
 
+    @Transactional
+    public com.campusconnect.dto.ServiceRequestDto createRequest(User parent, String wardId, com.campusconnect.dto.CreateServiceRequestDto dto) {
+        StudentProfile ward = linkedWards(parent).stream().filter(s -> s.getId().equals(wardId)).findFirst()
+            .orElseThrow(() -> new ResourceNotFoundException("Linked student was not found"));
+        dto.setDescription("Submitted by verified guardian: " + dto.getDescription());
+        return serviceRequestService.createRequest(ward, dto);
+    }
+
     private List<StudentProfile> linkedWards(User parent) {
         if (parent.getRole() != Role.ROLE_PARENT) {
             throw new UnauthorizedException("Parent account required");

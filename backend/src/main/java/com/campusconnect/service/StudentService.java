@@ -32,6 +32,7 @@ public class StudentService {
     private final NoticeRepository noticeRepository;
     private final NotificationRepository notificationRepository;
     private final ServiceRequestRepository serviceRequestRepository;
+    private final AcademicService academicService;
 
     @Transactional(readOnly = true)
     public StudentProfileDto getProfile(StudentProfile student) {
@@ -43,7 +44,8 @@ public class StudentService {
     public StudentProfileDto updateProfile(StudentProfile student, UpdateProfileRequest request) {
         if (request.getPhone() != null) student.setPhone(request.getPhone());
         if (request.getGuardianPhone() != null) student.setGuardianPhone(request.getGuardianPhone());
-        if (request.getGuardianEmail() != null) student.setGuardianEmail(request.getGuardianEmail());
+        if (request.getGuardianEmail() != null && !java.util.Objects.equals(request.getGuardianEmail(), student.getGuardianEmail()))
+            throw new BadRequestException("Guardian links must be verified by the college administrator");
         if (request.getProfilePhotoUrl() != null) student.setProfilePhotoUrl(request.getProfilePhotoUrl());
         if (request.getPortfolioUrl() != null) student.setPortfolioUrl(request.getPortfolioUrl());
         if (request.getGithubUrl() != null) student.setGithubUrl(request.getGithubUrl());
@@ -96,7 +98,7 @@ public class StudentService {
 
             BigDecimal pct = subConducted > 0
                     ? BigDecimal.valueOf(subAttended * 100.0 / subConducted).setScale(1, RoundingMode.HALF_UP)
-                    : BigDecimal.valueOf(100.0);
+                    : BigDecimal.ZERO;
 
             subjectPerformance.add(SubjectAttendanceDto.builder()
                     .subjectId(sub.getId())
@@ -111,7 +113,7 @@ public class StudentService {
 
         BigDecimal overallAttendance = totalConducted > 0
                 ? BigDecimal.valueOf(totalAttended * 100.0 / totalConducted).setScale(1, RoundingMode.HALF_UP)
-                : BigDecimal.valueOf(92.0);
+                : BigDecimal.ZERO;
 
         // 2. Pending Assignments
         List<Assignment> activeAssignments = assignmentRepository.findBySubjectInOrderByDueDateDesc(subjects);
@@ -172,21 +174,18 @@ public class StudentService {
                 .build()).collect(Collectors.toList());
 
         // 6. Semester GPA history
-        List<BigDecimal> gpaHistory = List.of(
-                new BigDecimal("7.80"), new BigDecimal("8.10"), new BigDecimal("8.20"),
-                new BigDecimal("8.30"), student.getCgpa().compareTo(BigDecimal.ZERO) > 0 ? student.getCgpa() : new BigDecimal("8.45")
-        );
+        List<BigDecimal> gpaHistory = academicService.getPublishedResults(student).stream().map(SemesterResultDto::getSgpa).toList();
 
         return DashboardSummaryDto.builder()
                 .profile(profileDto)
                 .attendancePercentage(overallAttendance)
-                .attendanceNote(overallAttendance.compareTo(BigDecimal.valueOf(75.0)) >= 0 ? "↑ 2% this semester" : "⚠ Shortage alert")
-                .cgpa(student.getCgpa().compareTo(BigDecimal.ZERO) > 0 ? student.getCgpa() : new BigDecimal("8.45"))
-                .cgpaNote("↑ 0.12 overall")
-                .pendingAssignments(pendingAssignmentsCount > 0 ? pendingAssignmentsCount : 2)
+                .attendanceNote(overallAttendance.compareTo(BigDecimal.valueOf(75.0)) >= 0 ? "Based on recorded sessions" : "⚠ Shortage alert")
+                .cgpa(student.getCgpa())
+                .cgpaNote("Recorded CGPA")
+                .pendingAssignments(pendingAssignmentsCount)
                 .assignmentNote(pendingAssignmentsCount + " pending · " + submissions.size() + " submitted")
-                .upcomingExamsCount(2)
-                .upcomingExamNote("Next: Mid Semester Exam")
+                .upcomingExamsCount(0)
+                .upcomingExamNote("Exam schedules not yet connected")
                 .semesterGpaHistory(gpaHistory)
                 .subjectPerformance(subjectPerformance)
                 .todayClasses(todayClasses)
